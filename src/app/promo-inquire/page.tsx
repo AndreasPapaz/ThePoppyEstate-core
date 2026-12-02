@@ -17,6 +17,7 @@ export default function PromoInquirePage() {
         introNote="Inquire today to lock $500 off your next event!"
         images={home.aboutUs.images}
         hearAboutUs="ChatGPT"
+        showPromoCode
       />
     </PageShell>
   );

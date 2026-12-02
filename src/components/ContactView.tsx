@@ -4,7 +4,7 @@ import { useActionState, useRef, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { Container } from "./Container";
 import { submitInquiry, type InquiryFormState } from "@/app/contact/actions";
-import { hearAboutUsOptions } from "@/app/contact/schema";
+import { hearAboutUsOptions, todayInVenueTimeZone } from "@/app/contact/schema";
 import {
   FORM_NAME_FIELD,
   HONEYPOT_FIELD,
@@ -16,25 +16,40 @@ const inputClassName =
 
 const initialState: InquiryFormState = { status: "idle" };
 
+// Browser-side mirror of NAME_PATTERN in schema.ts (HTML patterns use the `v` flag,
+// so the hyphen must be escaped). The server re-validates regardless.
+const NAME_INPUT_PATTERN = "[\\p{L}\\p{M}][\\p{L}\\p{M}'’ .\\-]*";
+
 function Field({
   label,
   name,
   type = "text",
   required = false,
   error,
+  ...inputProps
 }: {
   label: string;
   name: string;
   type?: string;
   required?: boolean;
   error?: string;
-}) {
+} & Pick<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  "pattern" | "title" | "min" | "max" | "maxLength" | "autoComplete" | "inputMode"
+>) {
   return (
     <div>
       <label htmlFor={name} className="block text-label-medium font-dm-sans text-burgundy mb-2">
         {label} {required && <span aria-hidden="true">*</span>}
       </label>
-      <input id={name} name={name} type={type} required={required} className={inputClassName} />
+      <input
+        id={name}
+        name={name}
+        type={type}
+        required={required}
+        className={inputClassName}
+        {...inputProps}
+      />
       {error && <p className="mt-1 text-label-small font-dm-sans text-burgundy">{error}</p>}
     </div>
   );
@@ -58,6 +73,11 @@ function useFormRenderedAt() {
   );
 }
 
+/** Today's date for the date picker's `min`; empty during SSR to avoid a stale build-time date. */
+function useMinEventDate() {
+  return useSyncExternalStore(emptySubscribe, todayInVenueTimeZone, () => undefined);
+}
+
 function HoneypotField() {
   return (
     <div className="hp-field" aria-hidden="true">
@@ -79,14 +99,17 @@ export function ContactView({
   images,
   hearAboutUs,
   formName = "contact",
+  showPromoCode = false,
 }: {
   introNote?: string;
   images?: { src: string; alt: string }[];
   hearAboutUs?: (typeof hearAboutUsOptions)[number];
   formName?: string;
+  showPromoCode?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(submitInquiry, initialState);
   const renderedAt = useFormRenderedAt();
+  const minEventDate = useMinEventDate();
   const fieldErrors = state.status === "error" ? state.fieldErrors : undefined;
 
   return (
@@ -136,20 +159,74 @@ export function ContactView({
             <HoneypotField />
             <input type="hidden" name={FORM_NAME_FIELD} value={formName} />
             <input type="hidden" name={RENDERED_AT_FIELD} value={renderedAt} />
-            <Field label="Name" name="firstName" required error={fieldErrors?.firstName} />
-            <Field label="Last Name" name="lastName" required error={fieldErrors?.lastName} />
-            <Field label="Email" name="email" type="email" required error={fieldErrors?.email} />
-            <Field label="Phone" name="phone" type="tel" required error={fieldErrors?.phone} />
-            <Field label="Event Name" name="eventName" required error={fieldErrors?.eventName} />
-            <Field label="Event Date" name="eventDate" type="date" required error={fieldErrors?.eventDate} />
+            <Field
+              label="Name"
+              name="firstName"
+              required
+              pattern={NAME_INPUT_PATTERN}
+              maxLength={50}
+              autoComplete="given-name"
+              title="Letters, spaces, hyphens and apostrophes only."
+              error={fieldErrors?.firstName}
+            />
+            <Field
+              label="Last Name"
+              name="lastName"
+              required
+              pattern={NAME_INPUT_PATTERN}
+              maxLength={50}
+              autoComplete="family-name"
+              title="Letters, spaces, hyphens and apostrophes only."
+              error={fieldErrors?.lastName}
+            />
+            <Field
+              label="Email"
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              error={fieldErrors?.email}
+            />
+            <Field
+              label="Phone"
+              name="phone"
+              type="tel"
+              required
+              autoComplete="tel"
+              error={fieldErrors?.phone}
+            />
+            <Field
+              label="Event Name"
+              name="eventName"
+              required
+              maxLength={100}
+              error={fieldErrors?.eventName}
+            />
+            <Field
+              label="Event Date"
+              name="eventDate"
+              type="date"
+              required
+              min={minEventDate}
+              error={fieldErrors?.eventDate}
+            />
             <Field
               label="Number of Guests"
               name="guestCount"
               type="number"
               required
+              min={1}
+              max={1000}
               error={fieldErrors?.guestCount}
             />
-            <Field label="Promo Code" name="promoCode" error={fieldErrors?.promoCode} />
+            {showPromoCode && (
+              <Field
+                label="Promo Code"
+                name="promoCode"
+                maxLength={30}
+                error={fieldErrors?.promoCode}
+              />
+            )}
 
             <div className="md:col-span-2">
               <label htmlFor="message" className="block text-label-medium font-dm-sans text-burgundy mb-2">
