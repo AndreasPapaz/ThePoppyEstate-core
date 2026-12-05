@@ -71,6 +71,14 @@ function WaitlistForm() {
   );
   const minEventDate = useClientValue(todayInVenueTimeZone);
   const fieldErrors = state.status === "error" ? state.fieldErrors : undefined;
+  const values = state.status === "error" ? state.values : undefined;
+  const errorMessage =
+    state.status === "error"
+      ? (state.message ??
+        (fieldErrors && Object.keys(fieldErrors).length > 0
+          ? "Please fix the highlighted fields above."
+          : undefined))
+      : undefined;
 
   if (state.status === "success") {
     return (
@@ -102,6 +110,7 @@ function WaitlistForm() {
           maxLength={100}
           pattern={NAME_INPUT_PATTERN}
           autoComplete="name"
+          defaultValue={values?.fullName}
           placeholder="Enter your first and last name"
           title="Letters, spaces, hyphens and apostrophes only."
           className={inputClassName}
@@ -119,6 +128,7 @@ function WaitlistForm() {
           type="email"
           required
           autoComplete="email"
+          defaultValue={values?.email}
           placeholder="Enter your email address"
           className={inputClassName}
         />
@@ -135,6 +145,7 @@ function WaitlistForm() {
           type="date"
           required
           min={minEventDate}
+          defaultValue={values?.eventDate}
           className={inputClassName}
         />
         <FieldError message={fieldErrors?.eventDate} />
@@ -155,6 +166,7 @@ function WaitlistForm() {
                 name="rentalType"
                 value={option}
                 required
+                defaultChecked={values?.rentalType === option}
                 className="h-5 w-5 shrink-0 cursor-pointer accent-burgundy"
               />
               {option}
@@ -173,15 +185,16 @@ function WaitlistForm() {
           name="details"
           rows={5}
           maxLength={2000}
+          defaultValue={values?.details}
           placeholder="We'd love to hear what you have in mind…"
           className="w-full resize-none rounded-3xl border border-gray/30 bg-white px-6 py-4 text-body-small font-seriff text-ground placeholder:text-gray/60 focus:outline-none focus:border-burgundy transition-colors"
         />
         <FieldError message={fieldErrors?.details} />
       </div>
 
-      {state.status === "error" && state.message && (
-        <p className="text-label-small font-dm-sans text-burgundy text-center">
-          {state.message}
+      {errorMessage && (
+        <p role="alert" className="text-label-small font-dm-sans text-burgundy text-center">
+          {errorMessage}
         </p>
       )}
 

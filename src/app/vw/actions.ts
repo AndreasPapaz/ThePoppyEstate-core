@@ -15,8 +15,12 @@ export type WaitlistFormState =
       status: "error";
       message?: string;
       fieldErrors?: Partial<Record<keyof WaitlistInput, string>>;
+      /** What the visitor typed, so the form can be refilled after a failed submit. */
+      values?: Partial<Record<keyof WaitlistInput, string>>;
     }
   | { status: "success" };
+
+const FIELD_NAMES = waitlistSchema.keyof().options;
 
 const SUBMIT_ERROR_MESSAGE =
   "Something went wrong joining the waitlist. Please try again or email us directly.";
@@ -77,20 +81,28 @@ export async function joinWaitlist(
     return { status: "success" };
   }
 
-  const parsed = waitlistSchema.safeParse(Object.fromEntries(formData));
+  const values: Partial<Record<keyof WaitlistInput, string>> = {};
+  for (const key of FIELD_NAMES) {
+    const raw = formData.get(key);
+    if (typeof raw === "string") values[key] = raw;
+  }
+
+  const parsed = waitlistSchema.safeParse(values);
   if (!parsed.success) {
     const fieldErrors: Partial<Record<keyof WaitlistInput, string>> = {};
     for (const [key, messages] of Object.entries(parsed.error.flatten().fieldErrors)) {
       if (messages?.[0]) fieldErrors[key as keyof WaitlistInput] = messages[0];
     }
-    return { status: "error", fieldErrors };
+    // Field names only: the values are personal data.
+    console.warn("Waitlist signup rejected by validation:", Object.keys(fieldErrors).join(", "));
+    return { status: "error", fieldErrors, values };
   }
 
   try {
     await appendToWaitlistSheet(parsed.data);
   } catch (error) {
     console.error("Failed to save waitlist signup:", error);
-    return { status: "error", message: SUBMIT_ERROR_MESSAGE };
+    return { status: "error", message: SUBMIT_ERROR_MESSAGE, values };
   }
 
   return { status: "success" };
