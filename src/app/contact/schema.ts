@@ -29,6 +29,16 @@ export const NAME_INPUT_PATTERN = "[\\p{L}\\p{M}][\\p{L}\\p{M}'’ .\\-]*";
 /** Digits plus common phone punctuation; 7–15 digits total (E.164 max is 15). */
 const PHONE_PATTERN = /^\+?[\d\s().-]+$/;
 
+export const phoneSchema = z
+  .string()
+  .trim()
+  .min(1, "Phone is required.")
+  .regex(PHONE_PATTERN, "Enter a valid phone number.")
+  .refine((v) => {
+    const digits = v.replace(/\D/g, "").length;
+    return digits >= 7 && digits <= 15;
+  }, "Enter a valid phone number.");
+
 /** Catches links in fields that should never contain one. */
 const URL_PATTERN = /(https?:\/\/|www\.|:\/\/|\.(com|net|org|io|ru|xyz|top|info)\b)/i;
 
@@ -63,15 +73,7 @@ export const inquirySchema = z.object({
   firstName: personName("First name"),
   lastName: personName("Last name"),
   email: z.string().trim().email("Enter a valid email address.").max(254),
-  phone: z
-    .string()
-    .trim()
-    .min(1, "Phone is required.")
-    .regex(PHONE_PATTERN, "Enter a valid phone number.")
-    .refine((v) => {
-      const digits = v.replace(/\D/g, "").length;
-      return digits >= 7 && digits <= 15;
-    }, "Enter a valid phone number."),
+  phone: phoneSchema,
   eventName: plainText("Event name", 100),
   eventDate: z
     .string()

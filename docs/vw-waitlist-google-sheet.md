@@ -7,7 +7,7 @@ Google Sheet. It posts to a Google Apps Script web app bound to that sheet.
 
 1. Create a Google Sheet (e.g. "VW Bus Waitlist") with these headers in row 1 of the first tab:
 
-   | Submitted At | Full Name | Email | Event Date | Rental Type | Details |
+   | Submitted At | Full Name | Email | Phone | Event Date | Rental Type | Details |
 
 2. In the sheet: **Extensions → Apps Script**. Replace the contents of `Code.gs` with
    the script below and save.
@@ -37,7 +37,7 @@ so the URL stays the same.
 ## Apps Script (`Code.gs`)
 
 ```js
-const COLUMNS = ["submittedAt", "fullName", "email", "eventDate", "rentalType", "details"];
+const COLUMNS = ["submittedAt", "fullName", "email", "phone", "eventDate", "rentalType", "details"];
 
 function doPost(e) {
   try {

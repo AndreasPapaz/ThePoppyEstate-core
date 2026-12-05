@@ -44,6 +44,7 @@ async function appendToWaitlistSheet(data: WaitlistInput): Promise<void> {
       submittedAt: new Date().toISOString(),
       fullName: data.fullName,
       email: data.email,
+      phone: data.phone,
       eventDate: data.eventDate,
       rentalType: data.rentalType,
       details: data.details ?? "",

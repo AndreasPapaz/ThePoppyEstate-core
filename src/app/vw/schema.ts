@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { todayInVenueTimeZone } from "@/app/contact/schema";
+import { phoneSchema, todayInVenueTimeZone } from "@/app/contact/schema";
 
 export const rentalTypeOptions = [
   "Wedding",
@@ -17,6 +17,7 @@ export const waitlistSchema = z.object({
     .min(1, "Full name is required.")
     .max(100, "Full name is too long."),
   email: z.string().trim().email("Enter a valid email address.").max(254),
+  phone: phoneSchema,
   eventDate: z
     .string()
     .trim()

@@ -135,6 +135,24 @@ function WaitlistForm() {
       </div>
 
       <div>
+        <label htmlFor="phone" className={labelClassName}>
+          Phone Number <span aria-hidden="true">*</span>
+        </label>
+        <input
+          id="phone"
+          name="phone"
+          type="tel"
+          required
+          autoComplete="tel"
+          maxLength={30}
+          placeholder="Enter your phone number"
+          defaultValue={values?.phone}
+          className={inputClassName}
+        />
+        <FieldError message={fieldErrors?.phone} />
+      </div>
+
+      <div>
         <label htmlFor="eventDate" className={labelClassName}>
           Event Date <span aria-hidden="true">*</span>
         </label>
