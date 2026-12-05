@@ -1,24 +1,16 @@
 "use client";
 
-import { useActionState, useRef, useSyncExternalStore } from "react";
+import { useActionState } from "react";
 import Image from "next/image";
 import { Container } from "./Container";
 import { submitInquiry, type InquiryFormState } from "@/app/contact/actions";
-import { hearAboutUsOptions, todayInVenueTimeZone } from "@/app/contact/schema";
-import {
-  FORM_NAME_FIELD,
-  HONEYPOT_FIELD,
-  RENDERED_AT_FIELD,
-} from "@/lib/bot-protection";
+import { hearAboutUsOptions, NAME_INPUT_PATTERN, todayInVenueTimeZone } from "@/app/contact/schema";
+import { FormBotFields, useClientValue } from "./FormBotFields";
 
 const inputClassName =
   "w-full rounded-md border border-gray/30 bg-white px-4 py-3 text-body-small font-seriff text-ground focus:outline-none focus:border-burgundy transition-colors";
 
 const initialState: InquiryFormState = { status: "idle" };
-
-// Browser-side mirror of NAME_PATTERN in schema.ts (HTML patterns use the `v` flag,
-// so the hyphen must be escaped). The server re-validates regardless.
-const NAME_INPUT_PATTERN = "[\\p{L}\\p{M}][\\p{L}\\p{M}'’ .\\-]*";
 
 function Field({
   label,
@@ -55,45 +47,6 @@ function Field({
   );
 }
 
-function emptySubscribe() {
-  return () => {};
-}
-
-function useFormRenderedAt() {
-  const valueRef = useRef("");
-  return useSyncExternalStore(
-    emptySubscribe,
-    () => {
-      if (!valueRef.current) {
-        valueRef.current = String(Date.now());
-      }
-      return valueRef.current;
-    },
-    () => ""
-  );
-}
-
-/** Today's date for the date picker's `min`; empty during SSR to avoid a stale build-time date. */
-function useMinEventDate() {
-  return useSyncExternalStore(emptySubscribe, todayInVenueTimeZone, () => undefined);
-}
-
-function HoneypotField() {
-  return (
-    <div className="hp-field" aria-hidden="true">
-      <label htmlFor={HONEYPOT_FIELD}>Company website</label>
-      <input
-        id={HONEYPOT_FIELD}
-        name={HONEYPOT_FIELD}
-        type="text"
-        tabIndex={-1}
-        autoComplete="off"
-        defaultValue=""
-      />
-    </div>
-  );
-}
-
 export function ContactView({
   introNote,
   images,
@@ -108,8 +61,7 @@ export function ContactView({
   showPromoCode?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(submitInquiry, initialState);
-  const renderedAt = useFormRenderedAt();
-  const minEventDate = useMinEventDate();
+  const minEventDate = useClientValue(todayInVenueTimeZone);
   const fieldErrors = state.status === "error" ? state.fieldErrors : undefined;
 
   return (
@@ -156,9 +108,7 @@ export function ContactView({
           </p>
         ) : (
           <form action={formAction} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <HoneypotField />
-            <input type="hidden" name={FORM_NAME_FIELD} value={formName} />
-            <input type="hidden" name={RENDERED_AT_FIELD} value={renderedAt} />
+            <FormBotFields formName={formName} />
             <Field
               label="Name"
               name="firstName"

@@ -1,7 +1,8 @@
 "use server";
 
-import { headers } from "next/headers";
 import { Resend } from "resend";
+import { escapeFields, formatEventDate, FROM_EMAIL, VENUE_RECIPIENTS } from "@/lib/email";
+import { getRequestContext } from "@/lib/request-context";
 import type { InquiryInput } from "./schema";
 import { inquirySchema } from "./schema";
 import {
@@ -16,36 +17,8 @@ export type InquiryFormState =
   | { status: "error"; message?: string; fieldErrors?: Partial<Record<keyof InquiryInput, string>> }
   | { status: "success" };
 
-const FROM_EMAIL = "hello@thepoppyestate.com";
-const VENUE_RECIPIENTS = ["hello@thepoppyestate.com", "rachel@thepoppyestate.com"];
 /** Only these forms show a Promo Code field; anything else sending one is ignored. */
 const PROMO_FORMS = new Set(["promo-inquire"]);
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-/** Escape every string field once so the email templates can interpolate safely. */
-function escapeInquiry(data: InquiryInput): InquiryInput {
-  return Object.fromEntries(
-    Object.entries(data).map(([key, value]) => [
-      key,
-      typeof value === "string" ? escapeHtml(value) : value,
-    ])
-  ) as InquiryInput;
-}
-
-function formatEventDate(date: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  if (!match) return date;
-  const [, year, month, day] = match;
-  return `${month}/${day}/${year}`;
-}
 
 function formatFieldErrors(
   fieldErrors: Partial<Record<keyof InquiryInput, string[]>>
@@ -93,18 +66,6 @@ function guestConfirmationHtml(data: InquiryInput): string {
   `;
 }
 
-async function getRequestContext() {
-  const headerStore = await headers();
-  const forwarded = headerStore.get("x-forwarded-for");
-  const ip =
-    forwarded?.split(",")[0]?.trim() ||
-    headerStore.get("x-real-ip") ||
-    headerStore.get("x-vercel-forwarded-for") ||
-    "unknown";
-  const userAgent = headerStore.get("user-agent") || "unknown";
-  return { ip, userAgent };
-}
-
 export async function submitInquiry(
   _prevState: InquiryFormState,
   formData: FormData
@@ -138,7 +99,7 @@ export async function submitInquiry(
   if (!PROMO_FORMS.has(formName)) {
     delete data.promoCode;
   }
-  const safe = escapeInquiry(data);
+  const safe = escapeFields(data);
 
   try {
     const resend = new Resend(process.env.RESEND_API_KEY);

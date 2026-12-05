@@ -23,6 +23,9 @@ export const VENUE_TIME_ZONE = "America/Chicago";
  */
 export const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M}'’ .-]*$/u;
 
+/** NAME_PATTERN for an HTML `pattern` attribute (browsers use the `v` flag, so `-` is escaped). */
+export const NAME_INPUT_PATTERN = "[\\p{L}\\p{M}][\\p{L}\\p{M}'’ .\\-]*";
+
 /** Digits plus common phone punctuation; 7–15 digits total (E.164 max is 15). */
 const PHONE_PATTERN = /^\+?[\d\s().-]+$/;
 
