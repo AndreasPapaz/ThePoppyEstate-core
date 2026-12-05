@@ -1,3 +1,5 @@
+import type { Resend } from "resend";
+
 export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -26,4 +28,14 @@ export function formatEventDate(date: string): string {
   if (!match) return date;
   const [, year, month, day] = match;
   return `${month}/${day}/${year}`;
+}
+
+type SendPayload = Parameters<Resend["emails"]["send"]>[0];
+
+/** Resend's SDK returns `{ error }` instead of throwing; surface it so callers' catch blocks see failures. */
+export async function sendEmail(resend: Resend, payload: SendPayload): Promise<void> {
+  const { error } = await resend.emails.send(payload);
+  if (error) {
+    throw new Error(`Resend ${error.name}: ${error.message}`);
+  }
 }

@@ -1,7 +1,13 @@
 "use server";
 
 import { Resend } from "resend";
-import { escapeFields, formatEventDate, FROM_EMAIL, VENUE_RECIPIENTS } from "@/lib/email";
+import {
+  escapeFields,
+  formatEventDate,
+  FROM_EMAIL,
+  sendEmail,
+  VENUE_RECIPIENTS,
+} from "@/lib/email";
 import { getRequestContext } from "@/lib/request-context";
 import type { InquiryInput } from "./schema";
 import { inquirySchema } from "./schema";
@@ -103,14 +109,14 @@ export async function submitInquiry(
 
   try {
     const resend = new Resend(process.env.RESEND_API_KEY);
-    await resend.emails.send({
+    await sendEmail(resend, {
       from: FROM_EMAIL,
       to: VENUE_RECIPIENTS,
       subject: `New inquiry from ${data.firstName} ${data.lastName}`,
       html: venueNotificationHtml(safe),
     });
 
-    await resend.emails.send({
+    await sendEmail(resend, {
       from: FROM_EMAIL,
       to: data.email,
       subject: "We received your inquiry",

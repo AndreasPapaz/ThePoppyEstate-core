@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { Container } from "./Container";
 import { FormBotFields, useClientValue } from "./FormBotFields";
@@ -25,6 +25,45 @@ function FieldError({ message }: { message?: string }) {
   );
 }
 
+function ConfirmationDialog() {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+  }, []);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="vw-confirmation-heading"
+      closedby="any"
+      className="m-auto w-[calc(100%-2rem)] max-w-xl rounded-3xl bg-white p-8 text-center shadow-xl backdrop:bg-ground/60 sm:p-12"
+    >
+      <h2
+        id="vw-confirmation-heading"
+        className="text-display-4 font-seriff-condensed font-light text-burgundy mb-6"
+      >
+        {vw.confirmation.heading}
+      </h2>
+      <div className="flex flex-col gap-4 text-body font-seriff text-ground">
+        {vw.confirmation.paragraphs.map((paragraph) => (
+          <p key={paragraph}>{paragraph}</p>
+        ))}
+      </div>
+      <form method="dialog" className="mt-8">
+        <button
+          type="submit"
+          autoFocus
+          className="inline-block text-label-medium font-dm-sans text-white bg-burgundy hover:bg-pink hover:text-burgundy rounded-full px-10 py-3 transition-colors cursor-pointer"
+        >
+          Close
+        </button>
+      </form>
+    </dialog>
+  );
+}
+
 function WaitlistForm() {
   const [state, formAction, pending] = useActionState(
     joinWaitlist,
@@ -35,16 +74,15 @@ function WaitlistForm() {
 
   if (state.status === "success") {
     return (
-      <div role="status" className="text-center">
-        <h2 className="text-display-4 font-seriff-condensed font-light text-burgundy mb-6">
+      <>
+        <ConfirmationDialog />
+        <p
+          role="status"
+          className="text-center text-display-4 font-seriff-condensed font-light text-burgundy"
+        >
           {vw.confirmation.heading}
-        </h2>
-        <div className="flex flex-col gap-4 text-body font-seriff text-ground">
-          {vw.confirmation.paragraphs.map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
-          ))}
-        </div>
-      </div>
+        </p>
+      </>
     );
   }
 

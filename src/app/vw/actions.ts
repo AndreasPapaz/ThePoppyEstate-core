@@ -1,7 +1,13 @@
 "use server";
 
 import { Resend } from "resend";
-import { escapeFields, formatEventDate, FROM_EMAIL, VENUE_RECIPIENTS } from "@/lib/email";
+import {
+  escapeFields,
+  formatEventDate,
+  FROM_EMAIL,
+  sendEmail,
+  VENUE_RECIPIENTS,
+} from "@/lib/email";
 import { getRequestContext } from "@/lib/request-context";
 import {
   logBotSignal,
@@ -77,14 +83,14 @@ export async function joinWaitlist(
 
   try {
     const resend = new Resend(process.env.RESEND_API_KEY);
-    await resend.emails.send({
+    await sendEmail(resend, {
       from: FROM_EMAIL,
       to: VENUE_RECIPIENTS,
       replyTo: data.email,
       subject: `VW bus waitlist: ${data.fullName}`,
       html: venueNotificationHtml(safe),
     });
-    await resend.emails.send({
+    await sendEmail(resend, {
       from: FROM_EMAIL,
       to: data.email,
       subject: "You're on the VW bus waitlist",
