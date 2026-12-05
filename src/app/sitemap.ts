@@ -1,38 +1,21 @@
 import type { MetadataRoute } from "next";
+import { siteConfig } from "@/lib/metadata";
+
+const pages: { path: string; priority: number }[] = [
+  { path: "", priority: 1 },
+  { path: "/contact", priority: 0.9 },
+  { path: "/applause", priority: 0.8 },
+  { path: "/press", priority: 0.7 },
+  { path: "/vw", priority: 0.7 },
+  { path: "/promo-inquire", priority: 0.6 },
+  { path: "/silent-auction", priority: 0.5 },
+];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://thepoppyestate.com";
-
-  return [
-    {
-      url: baseUrl,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 1,
-    },
-    {
-      url: `${baseUrl}/applause`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/contact`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/promo-inquire`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/vw`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-  ];
+  return pages.map(({ path, priority }) => ({
+    url: `${siteConfig.url}${path}`,
+    lastModified: new Date(),
+    changeFrequency: "monthly",
+    priority,
+  }));
 }

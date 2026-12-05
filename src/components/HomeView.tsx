@@ -10,6 +10,9 @@ export function HomeView({ content }: { content: HomeContent }) {
     <>
       <section className="px-10 lg:px-16 max-w-[1536px] mx-auto py-16 lg:py-24 grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
         <div>
+          <h1 className="sr-only">
+            The Poppy Estate: historic wedding and event venue in Aurora, Illinois
+          </h1>
           <p className="text-display-4 lg:text-display-2 font-seriff-condensed font-light text-burgundy max-w-3xl">
             {hero.quote}
           </p>

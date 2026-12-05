@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
 import { dmSans, serriff, serriffCondensed } from "@/fonts";
-import { getMetadata, getLocalBusinessJsonLd } from "@/lib/metadata";
+import { getMetadata, getSiteJsonLd, jsonLdScript } from "@/lib/metadata";
 import { OpenAiPixelPageViews } from "@/components/OpenAiPixelPageViews";
 import "./globals.css";
 
@@ -19,7 +19,7 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const jsonLd = getLocalBusinessJsonLd();
+  const jsonLd = getSiteJsonLd();
 
   return (
     <html
@@ -29,7 +29,7 @@ export default function RootLayout({
       <head>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
         />
       </head>
       <body className="min-h-full flex flex-col">
