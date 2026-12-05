@@ -3,6 +3,7 @@ export const vw = {
   intro:
     "Be among the first to reserve our beautiful blush-pink Volkswagen bus for your special occasion. Whether you're planning a wedding, celebration or photoshoot, we'd love to be part of your story.",
   confirmation: {
+    heading: "You're on the list!",
     paragraphs: [
       "Thank you for your interest in our blush-pink Volkswagen bus! We can't wait to help make your special occasion even more memorable.",
       "We'll be in touch as soon as reservations become available, along with rental details, pricing and next steps.",

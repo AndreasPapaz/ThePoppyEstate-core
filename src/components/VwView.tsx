@@ -184,9 +184,6 @@ export function VwView() {
               <h1 className="text-display-3 sm:text-display-2 font-seriff-condensed font-light text-burgundy mb-4">
                 {vw.heading}
               </h1>
-              <p className="text-body font-seriff italic text-ground">
-                {vw.tagline}
-              </p>
             </div>
             <p className="mt-6 text-body font-seriff text-ground">{vw.intro}</p>
           </div>
