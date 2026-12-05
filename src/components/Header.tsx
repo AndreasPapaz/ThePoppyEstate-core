@@ -54,7 +54,7 @@ function CloseIcon() {
   );
 }
 
-export function Header() {
+export function Header({ showMobileCta = true }: { showMobileCta?: boolean }) {
   const [atTop, setAtTop] = useState(true);
   const [navHidden, setNavHidden] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -252,15 +252,17 @@ export function Header() {
         </Container>
       </header>
 
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#435245]">
-        <Link
-          href={nav.cta.href}
-          className="flex items-center justify-center text-label-medium font-dm-sans text-white py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] hover:bg-pink transition-colors"
-          onClick={closeAll}
-        >
-          {nav.cta.label}
-        </Link>
-      </div>
+      {showMobileCta && (
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#435245]">
+          <Link
+            href={nav.cta.href}
+            className="flex items-center justify-center text-label-medium font-dm-sans text-white py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] hover:bg-pink transition-colors"
+            onClick={closeAll}
+          >
+            {nav.cta.label}
+          </Link>
+        </div>
+      )}
 
       {mobileOpen && (
         <div className="lg:hidden fixed inset-0 z-[60] bg-bark overflow-y-auto">

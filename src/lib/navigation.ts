@@ -40,6 +40,7 @@ export const nav: SiteNav = {
     address: "251 South River Street Aurora, Illinois",
     social: [
       { label: "INSTAGRAM", href: "https://www.instagram.com/thepoppyestate" },
+      { label: "TIKTOK", href: "https://www.tiktok.com/@the.poppy.estate" },
       { label: "PINTEREST", href: "https://www.pinterest.com/company251/" },
       { label: "FACEBOOK", href: "https://www.facebook.com/ThePoppyEstate/" },
     ],

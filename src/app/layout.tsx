@@ -30,7 +30,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className="min-h-full flex flex-col pb-mobile-cta lg:pb-0">
+      <body className="min-h-full flex flex-col">
         {children}
         <Analytics />
       </body>

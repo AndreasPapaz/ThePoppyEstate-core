@@ -7,11 +7,17 @@ export const metadata = getMetadata({
   description:
     "Join the waitlist to reserve The Poppy Estate's blush-pink vintage Volkswagen bus for your wedding, celebration or photoshoot.",
   path: "/vw",
+  ogImage: {
+    url: "/assets/og/vw.jpg",
+    width: 1080,
+    height: 595,
+    alt: "The Poppy Estate's blush-pink vintage Volkswagen bus",
+  },
 });
 
 export default function VwPage() {
   return (
-    <PageShell>
+    <PageShell showMobileCta={false}>
       <VwView />
     </PageShell>
   );
