@@ -7,7 +7,7 @@ import { VwPhotoCarousel } from "./VwPhotoCarousel";
 import { FormBotFields, useClientValue } from "./FormBotFields";
 import { joinWaitlist, type WaitlistFormState } from "@/app/vw/actions";
 import { rentalTypeOptions } from "@/app/vw/schema";
-import { NAME_INPUT_PATTERN, todayInVenueTimeZone } from "@/app/contact/schema";
+import { todayInVenueTimeZone } from "@/app/contact/schema";
 import { vw } from "@/content/vw";
 
 const initialState: WaitlistFormState = { status: "idle" };
@@ -109,11 +109,9 @@ function WaitlistForm() {
           type="text"
           required
           maxLength={100}
-          pattern={NAME_INPUT_PATTERN}
           autoComplete="name"
           defaultValue={values?.fullName}
-          placeholder="Enter your first and last name"
-          title="Letters, spaces, hyphens and apostrophes only."
+          placeholder="Enter your name"
           className={inputClassName}
         />
         <FieldError message={fieldErrors?.fullName} />

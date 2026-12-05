@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { NAME_PATTERN, todayInVenueTimeZone } from "@/app/contact/schema";
+import { todayInVenueTimeZone } from "@/app/contact/schema";
 
 export const rentalTypeOptions = [
   "Wedding",
@@ -15,9 +15,7 @@ export const waitlistSchema = z.object({
     .string()
     .trim()
     .min(1, "Full name is required.")
-    .max(100, "Full name is too long.")
-    .regex(NAME_PATTERN, "Name can only contain letters, spaces, hyphens and apostrophes.")
-    .refine((v) => v.split(/\s+/).length >= 2, "Please enter your first and last name."),
+    .max(100, "Full name is too long."),
   email: z.string().trim().email("Enter a valid email address.").max(254),
   eventDate: z
     .string()
