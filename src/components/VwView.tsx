@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { Container } from "./Container";
+import { VwPhotoCarousel } from "./VwPhotoCarousel";
 import { FormBotFields, useClientValue } from "./FormBotFields";
 import { joinWaitlist, type WaitlistFormState } from "@/app/vw/actions";
 import { rentalTypeOptions } from "@/app/vw/schema";
@@ -242,8 +243,11 @@ export function VwView() {
       </section>
 
       <section aria-label="VW bus photos">
-        <Container>
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+        <div className="md:hidden">
+          <VwPhotoCarousel photos={vw.images} />
+        </div>
+        <Container className="hidden md:block">
+          <div className="grid grid-cols-3 gap-8">
             {vw.images.map((image) => (
               <div
                 key={image.src}
@@ -254,7 +258,7 @@ export function VwView() {
                   alt={image.alt}
                   fill
                   className="object-cover"
-                  sizes="(min-width: 768px) 33vw, 100vw"
+                  sizes="33vw"
                 />
               </div>
             ))}
