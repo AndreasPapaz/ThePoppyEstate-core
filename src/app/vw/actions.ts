@@ -25,7 +25,7 @@ function venueNotificationHtml(data: WaitlistInput): string {
     ["Name", data.fullName],
     ["Email", data.email],
     ["Event Date", formatEventDate(data.eventDate)],
-    ["Occasion", data.occasion],
+    ["Rental Type", data.rentalType],
     ["About their event", data.details],
   ];
   const rowsHtml = rows
@@ -43,7 +43,7 @@ function guestConfirmationHtml(data: WaitlistInput): string {
     <p>Hi ${firstName},</p>
     <p>You're on the waitlist for The Poppy Estate's vintage VW bus. We'll reach out as soon as bookings open.</p>
     <p><strong>Event Date:</strong> ${formatEventDate(data.eventDate)}<br />
-    <strong>Occasion:</strong> ${data.occasion}</p>
+    <strong>Rental Type:</strong> ${data.rentalType}</p>
     <p>Talk soon,<br />The Poppy Estate</p>
   `;
 }

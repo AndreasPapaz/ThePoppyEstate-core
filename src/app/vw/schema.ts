@@ -1,12 +1,10 @@
 import { z } from "zod";
 import { NAME_PATTERN, todayInVenueTimeZone } from "@/app/contact/schema";
 
-export const busOccasionOptions = [
+export const rentalTypeOptions = [
   "Wedding",
-  "Engagement or Proposal",
-  "Bridal Shower or Bachelorette Party",
-  "Baby Shower or Gender Reveal",
-  "Birthday or Special Celebration",
+  "Private Event",
+  "Public Event or Festival",
   "Photography or Film",
   "Corporate or Brand Event",
   "Other",
@@ -27,8 +25,8 @@ export const waitlistSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Event date is required.")
     .refine((v) => !Number.isNaN(Date.parse(v)), "Enter a valid event date.")
     .refine((v) => v >= todayInVenueTimeZone(), "Event date can't be in the past."),
-  occasion: z.enum(busOccasionOptions, {
-    message: "Please choose what you'd like to rent the bus for.",
+  rentalType: z.enum(rentalTypeOptions, {
+    message: "Please choose a rental type.",
   }),
   details: z.string().trim().max(2000, "Please keep this under 2000 characters.").optional(),
 });

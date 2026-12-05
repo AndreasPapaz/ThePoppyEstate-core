@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Container } from "./Container";
 import { FormBotFields, useClientValue } from "./FormBotFields";
 import { joinWaitlist, type WaitlistFormState } from "@/app/vw/actions";
-import { busOccasionOptions } from "@/app/vw/schema";
+import { rentalTypeOptions } from "@/app/vw/schema";
 import { NAME_INPUT_PATTERN, todayInVenueTimeZone } from "@/app/contact/schema";
 import { vw } from "@/content/vw";
 
@@ -35,13 +35,16 @@ function WaitlistForm() {
 
   if (state.status === "success") {
     return (
-      <p
-        className="text-body font-seriff text-burgundy text-center"
-        role="status"
-      >
-        You&apos;re on the list! We&apos;ll be in touch as soon as bookings
-        open. A confirmation has been sent to your email.
-      </p>
+      <div role="status" className="text-center">
+        <h2 className="text-display-4 font-seriff-condensed font-light text-burgundy mb-6">
+          {vw.confirmation.heading}
+        </h2>
+        <div className="flex flex-col gap-4 text-body font-seriff text-ground">
+          {vw.confirmation.paragraphs.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+        </div>
+      </div>
     );
   }
 
@@ -101,18 +104,17 @@ function WaitlistForm() {
 
       <fieldset>
         <legend className={labelClassName}>
-          What would you like to rent the bus for?{" "}
-          <span aria-hidden="true">*</span>
+          Rental Type <span aria-hidden="true">*</span>
         </legend>
         <div className="mt-2 flex flex-col gap-3">
-          {busOccasionOptions.map((option) => (
+          {rentalTypeOptions.map((option) => (
             <label
               key={option}
               className="flex cursor-pointer items-center gap-3 text-body-small font-seriff text-ground"
             >
               <input
                 type="radio"
-                name="occasion"
+                name="rentalType"
                 value={option}
                 required
                 className="h-5 w-5 shrink-0 cursor-pointer accent-burgundy"
@@ -121,7 +123,7 @@ function WaitlistForm() {
             </label>
           ))}
         </div>
-        <FieldError message={fieldErrors?.occasion} />
+        <FieldError message={fieldErrors?.rentalType} />
       </fieldset>
 
       <div>
@@ -175,7 +177,7 @@ export function VwView() {
         </Container>
       </section>
 
-      <section className="py-16 lg:py-24">
+      <section className="pt-16 pb-12 lg:pt-24 lg:pb-16">
         <Container>
           <div className="mx-auto max-w-2xl">
             <div className="text-center">
@@ -187,16 +189,11 @@ export function VwView() {
               </p>
             </div>
             <p className="mt-6 text-body font-seriff text-ground">{vw.intro}</p>
-            <div
-              className="my-10 h-px w-full bg-burgundy/15"
-              aria-hidden="true"
-            />
-            <WaitlistForm />
           </div>
         </Container>
       </section>
 
-      <section aria-label="VW bus photos" className="pb-24 lg:pb-32">
+      <section aria-label="VW bus photos">
         <Container>
           <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
             {vw.images.map((image) => (
@@ -213,6 +210,21 @@ export function VwView() {
                 />
               </div>
             ))}
+          </div>
+        </Container>
+      </section>
+
+      <section
+        aria-label="Waitlist form"
+        className="pt-12 pb-24 lg:pt-16 lg:pb-32"
+      >
+        <Container>
+          <div className="mx-auto max-w-2xl">
+            <div
+              className="mb-10 h-px w-full bg-burgundy/15"
+              aria-hidden="true"
+            />
+            <WaitlistForm />
           </div>
         </Container>
       </section>
