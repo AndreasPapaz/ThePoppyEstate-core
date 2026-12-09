@@ -24,11 +24,11 @@ describe("inquirySchema fianceName", () => {
     expect(inquirySchema.parse({ ...valid, fianceName: "   " }).fianceName).toBeUndefined();
   });
 
-  it.each(["Alex Chen", "José María O'Brien-Smith", "Zoë"])("accepts %s", (name) => {
+  it.each(["Alex", "José María", "Zoë"])("accepts %s", (name) => {
     expect(inquirySchema.parse({ ...valid, fianceName: `  ${name} ` }).fianceName).toBe(name);
   });
 
-  it.each(["http://spam.example", "Alex 2", "<b>Alex</b>", "x".repeat(101)])("rejects %j", (name) => {
+  it.each(["http://spam.example", "Alex 2", "<b>Alex</b>", "x".repeat(51)])("rejects %j", (name) => {
     const r = inquirySchema.safeParse({ ...valid, fianceName: name });
     expect(r.success).toBe(false);
     expect(r.error?.flatten().fieldErrors.fianceName?.[0]).toMatch(/Fiancé name/);
@@ -49,5 +49,17 @@ describe("inquirySchema hearAboutUs", () => {
 
   it("rejects options not in the list", () => {
     expect(inquirySchema.safeParse({ ...valid, hearAboutUs: "Tiktok" }).success).toBe(false);
+  });
+});
+
+describe("inquirySchema fianceLastName", () => {
+  it("is optional and independent of the first name", () => {
+    expect(inquirySchema.parse(valid).fianceLastName).toBeUndefined();
+    expect(inquirySchema.parse({ ...valid, fianceLastName: " O'Brien-Smith " }).fianceLastName).toBe("O'Brien-Smith");
+  });
+
+  it.each(["Chen2", "<i>x</i>", "x".repeat(51)])("rejects %j", (name) => {
+    const r = inquirySchema.safeParse({ ...valid, fianceLastName: name });
+    expect(r.error?.flatten().fieldErrors.fianceLastName?.[0]).toMatch(/Fiancé last name/);
   });
 });

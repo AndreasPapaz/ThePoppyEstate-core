@@ -136,11 +136,19 @@ export function ContactView({
               label="Fiancé Name"
               name="fianceName"
               pattern={NAME_INPUT_PATTERN}
-              maxLength={100}
+              maxLength={50}
               autoComplete="off"
               title="Letters, spaces, hyphens and apostrophes only."
               error={fieldErrors?.fianceName}
-              className="md:col-span-2"
+            />
+            <Field
+              label="Fiancé Last Name"
+              name="fianceLastName"
+              pattern={NAME_INPUT_PATTERN}
+              maxLength={50}
+              autoComplete="off"
+              title="Letters, spaces, hyphens and apostrophes only."
+              error={fieldErrors?.fianceLastName}
             />
             <Field
               label="Email"

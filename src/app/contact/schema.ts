@@ -70,12 +70,12 @@ const plainText = (label: string, max: number) =>
     .max(max, `${label} is too long.`)
     .refine((v) => !URL_PATTERN.test(v), `${label} can't contain a link.`);
 
-/** Optional full name; blank becomes undefined. */
-const optionalFullName = (label: string) =>
+/** Optional name; blank becomes undefined. */
+const optionalName = (label: string) =>
   z
     .string()
     .trim()
-    .max(100, `${label} is too long.`)
+    .max(50, `${label} is too long.`)
     .refine((v) => v === "" || NAME_PATTERN.test(v), `${label} can only contain letters, spaces, hyphens and apostrophes.`)
     .optional()
     .transform((v) => v || undefined);
@@ -83,7 +83,8 @@ const optionalFullName = (label: string) =>
 export const inquirySchema = z.object({
   firstName: personName("Your name"),
   lastName: personName("Last name"),
-  fianceName: optionalFullName("Fiancé name"),
+  fianceName: optionalName("Fiancé name"),
+  fianceLastName: optionalName("Fiancé last name"),
   email: z.string().trim().email("Enter a valid email address.").max(254),
   phone: phoneSchema,
   eventName: plainText("Event name", 100),
