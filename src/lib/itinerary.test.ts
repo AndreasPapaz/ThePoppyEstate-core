@@ -166,10 +166,14 @@ describe("opening hours", () => {
 });
 
 describe("buildItinerary with real content", () => {
-  it("skips the Mon/Tue-closed taproom on a Tuesday afternoon", () => {
-    // 2027-03-16 is a Tuesday: McCarty Mills is closed, Two Brothers is open.
-    const after = buildItinerary(at("14:00", "2027-03-16")).stops[2];
-    expect(after.placeId).toBe("two-brothers-roundhouse");
+  it("suggests the first-listed taproom when it's open", () => {
+    // 2027-03-16 is a Tuesday; the after stop is 3:15–4:30 PM and Foreign Exchange opens at 3 PM.
+    expect(buildItinerary(at("14:00", "2027-03-16")).stops[2].placeId).toBe("foreign-exchange-brewing");
+  });
+
+  it("skips taprooms that are closed at that time", () => {
+    // Tuesday 2:15–3:30 PM: Foreign Exchange opens at 3 PM and McCarty Mills is closed Tuesdays.
+    expect(buildItinerary(at("13:00", "2027-03-16")).stops[2].placeId).toBe("two-brothers-roundhouse");
   });
 
   it("always includes the venue tour with the venue address", () => {

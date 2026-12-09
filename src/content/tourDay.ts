@@ -95,20 +95,6 @@ export const places: Place[] = [
     source: "Yelp + City of Aurora Restaurant Week listing",
   },
   {
-    id: "society-57",
-    name: "Society 57",
-    categories: ["coffee"],
-    description: "Cozy café by the Fox River in the historic Pocus building, with pastries and light bites.",
-    address: "100 S River St, Aurora, IL 60506",
-    lat: 41.757021,
-    lng: -88.31933,
-    distanceFromVenue: "6 min walk",
-    website: "https://www.society57.com/",
-    hours: daily("08:00", "15:00"),
-    lastVerified: "2026-12-09",
-    source: "society57.com",
-  },
-  {
     id: "tredwell-coffee",
     name: "Tredwell Coffee",
     categories: ["coffee"],
@@ -140,6 +126,20 @@ export const places: Place[] = [
   },
 
   // — Lunch / brewery / drinks / dinner —
+  {
+    id: "foreign-exchange-brewing",
+    name: "Foreign Exchange Brewing Co.",
+    categories: ["brewery", "drinks"],
+    description: "Downtown taproom just around the corner from the estate, with house-brewed beer and a kitchen for a quick snack.",
+    address: "110 Cross St, Suite 100, Aurora, IL 60506",
+    lat: 41.755718,
+    lng: -88.32216,
+    distanceFromVenue: "2 min walk",
+    website: "https://www.foreignexchangebrewing.com/",
+    hours: { 0: ["12:00", "19:00"], 1: ["15:00", "21:00"], 2: ["15:00", "21:00"], 3: ["15:00", "21:00"], 4: ["12:00", "21:00"], 5: ["12:00", "23:00"], 6: ["12:00", "23:00"] },
+    lastVerified: "2026-12-09",
+    source: "foreignexchangebrewing.com + Apple Maps",
+  },
   {
     id: "mccarty-mills",
     name: "McCarty Mills Taproom",

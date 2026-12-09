@@ -66,7 +66,7 @@ Candidates near 251 S River St. Coordinates, hours and status must be confirmed 
 
 | Category | Candidates |
 |---|---|
-| coffee | Endiro Coffee (29 W New York St), Society 57, Tredwell Coffee, Dapper Brews Coffee (River St) |
+| coffee | Endiro Coffee (29 W New York St), Tredwell Coffee, Dapper Brews Coffee (River St) |
 | bakery | La France Bakery (118 E Galena Blvd) |
 | lunch / brewery | Two Brothers Roundhouse (205 N Broadway), McCarty Mills Taproom (140 S River St #108), Tavern on Broadway (35 S Broadway) |
 | drinks | Ballydoyle Irish Pub (83 S LaSalle St), Two Brothers Roundhouse |
