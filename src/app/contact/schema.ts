@@ -4,6 +4,7 @@ export const hearAboutUsOptions = [
   "Family/Friend",
   "Facebook",
   "Instagram",
+  "TikTok",
   "Search Engine",
   "The Knot",
   "Here Comes the Guide",
@@ -69,9 +70,20 @@ const plainText = (label: string, max: number) =>
     .max(max, `${label} is too long.`)
     .refine((v) => !URL_PATTERN.test(v), `${label} can't contain a link.`);
 
+/** Optional full name; blank becomes undefined. */
+const optionalFullName = (label: string) =>
+  z
+    .string()
+    .trim()
+    .max(100, `${label} is too long.`)
+    .refine((v) => v === "" || NAME_PATTERN.test(v), `${label} can only contain letters, spaces, hyphens and apostrophes.`)
+    .optional()
+    .transform((v) => v || undefined);
+
 export const inquirySchema = z.object({
-  firstName: personName("First name"),
+  firstName: personName("Your name"),
   lastName: personName("Last name"),
+  fianceName: optionalFullName("Fiancé name"),
   email: z.string().trim().email("Enter a valid email address.").max(254),
   phone: phoneSchema,
   eventName: plainText("Event name", 100),

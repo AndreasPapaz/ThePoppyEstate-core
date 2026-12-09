@@ -18,6 +18,7 @@ function Field({
   type = "text",
   required = false,
   error,
+  className = "",
   ...inputProps
 }: {
   label: string;
@@ -25,12 +26,14 @@ function Field({
   type?: string;
   required?: boolean;
   error?: string;
+  /** Extra classes for the field wrapper, e.g. to span both grid columns. */
+  className?: string;
 } & Pick<
   React.InputHTMLAttributes<HTMLInputElement>,
   "pattern" | "title" | "min" | "max" | "maxLength" | "autoComplete" | "inputMode"
 >) {
   return (
-    <div>
+    <div className={className}>
       <label htmlFor={name} className="block text-label-medium font-dm-sans text-burgundy mb-2">
         {label} {required && <span aria-hidden="true">*</span>}
       </label>
@@ -110,7 +113,7 @@ export function ContactView({
           <form action={formAction} className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <FormBotFields formName={formName} />
             <Field
-              label="Name"
+              label="Your Name"
               name="firstName"
               required
               pattern={NAME_INPUT_PATTERN}
@@ -128,6 +131,16 @@ export function ContactView({
               autoComplete="family-name"
               title="Letters, spaces, hyphens and apostrophes only."
               error={fieldErrors?.lastName}
+            />
+            <Field
+              label="Fiancé Name"
+              name="fianceName"
+              pattern={NAME_INPUT_PATTERN}
+              maxLength={100}
+              autoComplete="off"
+              title="Letters, spaces, hyphens and apostrophes only."
+              error={fieldErrors?.fianceName}
+              className="md:col-span-2"
             />
             <Field
               label="Email"

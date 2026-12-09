@@ -42,6 +42,7 @@ function formatFieldErrors(
 function venueNotificationHtml(data: InquiryInput): string {
   const rows: [string, string | undefined][] = [
     ["Name", `${data.firstName} ${data.lastName}`],
+    ["Fiancé Name", data.fianceName],
     ["Email", data.email],
     ["Phone", data.phone],
     ["Event Name", data.eventName],
@@ -63,6 +64,7 @@ function guestConfirmationHtml(data: InquiryInput): string {
     <p>Hi ${data.firstName},</p>
     <p>Thank you for reaching out to The Poppy Estate. We've received your inquiry and will be in touch soon.</p>
     <p>Here's what you sent us:</p>
+    ${data.fianceName ? `<p><strong>Fiancé Name:</strong> ${data.fianceName}</p>` : ""}
     <p><strong>Event Name:</strong> ${data.eventName || "—"}</p>
     <p><strong>Event Date:</strong> ${data.eventDate ? formatEventDate(data.eventDate) : "—"}</p>
     <p><strong>Number of Guests:</strong> ${data.guestCount || "—"}</p>

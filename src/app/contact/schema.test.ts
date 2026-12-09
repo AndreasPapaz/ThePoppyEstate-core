@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { inquirySchema } from "./schema";
+
+const valid = {
+  firstName: "Sam",
+  lastName: "Rivera",
+  email: "sam@example.com",
+  phone: "(630) 555-0100",
+  eventName: "Sam & Alex Wedding",
+  eventDate: "2099-06-12",
+  guestCount: "150",
+  message: "We'd love to tour!",
+  hearAboutUs: "Instagram",
+};
+
+describe("inquirySchema fianceName", () => {
+  it("is optional", () => {
+    const r = inquirySchema.safeParse(valid);
+    expect(r.success).toBe(true);
+    expect(r.data?.fianceName).toBeUndefined();
+  });
+
+  it("treats blank as not given", () => {
+    expect(inquirySchema.parse({ ...valid, fianceName: "   " }).fianceName).toBeUndefined();
+  });
+
+  it.each(["Alex Chen", "José María O'Brien-Smith", "Zoë"])("accepts %s", (name) => {
+    expect(inquirySchema.parse({ ...valid, fianceName: `  ${name} ` }).fianceName).toBe(name);
+  });
+
+  it.each(["http://spam.example", "Alex 2", "<b>Alex</b>", "x".repeat(101)])("rejects %j", (name) => {
+    const r = inquirySchema.safeParse({ ...valid, fianceName: name });
+    expect(r.success).toBe(false);
+    expect(r.error?.flatten().fieldErrors.fianceName?.[0]).toMatch(/Fiancé name/);
+  });
+});
+
+describe("inquirySchema firstName", () => {
+  it("uses the 'Your name' label in errors", () => {
+    const r = inquirySchema.safeParse({ ...valid, firstName: "" });
+    expect(r.error?.flatten().fieldErrors.firstName?.[0]).toBe("Your name is required.");
+  });
+});
+
+describe("inquirySchema hearAboutUs", () => {
+  it("accepts TikTok", () => {
+    expect(inquirySchema.parse({ ...valid, hearAboutUs: "TikTok" }).hearAboutUs).toBe("TikTok");
+  });
+
+  it("rejects options not in the list", () => {
+    expect(inquirySchema.safeParse({ ...valid, hearAboutUs: "Tiktok" }).success).toBe(false);
+  });
+});
