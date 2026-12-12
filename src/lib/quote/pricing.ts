@@ -5,7 +5,6 @@
  */
 import {
   ALCOHOL_TAX_PERCENT,
-  BAR_MINIMUM_EXEMPT,
   barMinimums,
   barPackages,
   dayKindLabels,
@@ -40,7 +39,7 @@ export type QuoteSelections = {
   earlyAccess: boolean;
   /** Non-wedding events only: hours beyond the 3-hour rental, 0–MAX_EXTRA_HOURS. */
   extraHours: number;
-  /** null until the visitor picks one; a saved quote requires one ("No bar" counts). */
+  /** null until the visitor picks one; a saved quote requires one. */
   barPackage: BarPackageId | null;
 };
 
@@ -215,7 +214,7 @@ export function priceQuote(event: QuoteEvent, selections: QuoteSelections): Quot
       taxable: pkg.alcoholic,
     });
     const minimum = barMinimums[event.eventType];
-    if (!BAR_MINIMUM_EXEMPT.includes(pkg.id) && packageAmount < minimum) {
+    if (packageAmount < minimum) {
       barMinimumAdjustment = minimum - packageAmount;
       lineItems.push({
         id: "bar-minimum",

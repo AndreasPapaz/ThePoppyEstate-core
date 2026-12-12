@@ -15,7 +15,8 @@ import { getRequestContext } from "@/lib/request-context";
 export type SaveQuoteState =
   | { status: "idle" }
   | { status: "success"; email?: string }
-  | { status: "error"; message: string };
+  /** `accessLost`: the hand-off is expired or invalid, so the browser should forget this estimator. */
+  | { status: "error"; message: string; accessLost?: true };
 
 const TRY_AGAIN = "Something went wrong sending your quote. Please try again, or email us at hello@thepoppyestate.com.";
 const RESUBMIT = "Please submit the inquiry form again to build a new quote.";
@@ -73,6 +74,7 @@ export async function saveQuote(_prevState: SaveQuoteState, formData: FormData):
     return {
       status: "error",
       message: verified.reason === "expired" ? `This quote has expired. ${RESUBMIT}` : `We couldn't verify your inquiry. ${RESUBMIT}`,
+      accessLost: true,
     };
   }
   const { handoff } = verified;

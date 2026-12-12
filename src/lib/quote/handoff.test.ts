@@ -42,7 +42,8 @@ describe("quote hand-off", () => {
     expect(verifyHandoff(signHandoff(details, "x".repeat(32), NOW), SECRET, NOW)).toEqual({ ok: false, reason: "invalid" });
   });
 
-  it("expires after 24 hours", () => {
+  it("expires after 15 days", () => {
+    expect(HANDOFF_TTL_MS).toBe(15 * 24 * 60 * 60 * 1000);
     const token = signHandoff(details, SECRET, NOW);
     expect(verifyHandoff(token, SECRET, NOW + HANDOFF_TTL_MS).ok).toBe(true);
     expect(verifyHandoff(token, SECRET, NOW + HANDOFF_TTL_MS + 1)).toEqual({ ok: false, reason: "expired" });

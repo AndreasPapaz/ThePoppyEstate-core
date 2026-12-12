@@ -112,7 +112,7 @@ describe("saveQuote", () => {
     const data = JSON.parse(Buffer.from(payload, "base64url").toString());
     const tampered = `${Buffer.from(JSON.stringify({ ...data, email: "someone@else.com" })).toString("base64url")}.${signature}`;
     const state = await saveQuote(idle, request({}, tampered));
-    expect(state).toEqual({ status: "error", message: "We couldn't verify your inquiry. Please submit the inquiry form again to build a new quote." });
+    expect(state).toEqual({ status: "error", message: "We couldn't verify your inquiry. Please submit the inquiry form again to build a new quote.", accessLost: true });
     expect(mail.sent).toHaveLength(0);
   });
 
@@ -125,7 +125,7 @@ describe("saveQuote", () => {
   it("rejects an expired hand-off", async () => {
     const token = signHandoff(details, SECRET, Date.now() - HANDOFF_TTL_MS - 1000);
     const state = await saveQuote(idle, request({}, token));
-    expect(state).toEqual({ status: "error", message: "This quote has expired. Please submit the inquiry form again to build a new quote." });
+    expect(state).toEqual({ status: "error", message: "This quote has expired. Please submit the inquiry form again to build a new quote.", accessLost: true });
     expect(mail.sent).toHaveLength(0);
   });
 
@@ -144,10 +144,10 @@ describe("saveQuote", () => {
     expect(mail.sent).toHaveLength(0);
   });
 
-  it("accepts No bar", async () => {
-    await saveQuote(idle, request({ barPackage: "no-bar", ceremony: "" }));
-    expect(mail.sent[0].subject).toContain("$8,250");
-  }, 30_000);
+  it("no longer accepts No bar", async () => {
+    expect(await saveQuote(idle, request({ barPackage: "no-bar" }))).toEqual({ status: "error", message: "Choose a bar package." });
+    expect(mail.sent).toHaveLength(0);
+  });
 
   it("shows success to a bot but sends nothing", async () => {
     expect(await saveQuote(idle, request({ [HONEYPOT_FIELD]: "http://spam.example" }))).toEqual({ status: "success" });

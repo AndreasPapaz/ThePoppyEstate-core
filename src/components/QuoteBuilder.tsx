@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { saveQuote, type SaveQuoteState } from "@/app/quote/actions";
 import { todayInVenueTimeZone } from "@/app/contact/schema";
 import {
@@ -24,6 +24,7 @@ import {
 } from "@/content/pricing";
 import { formatWeekdayDate } from "@/lib/quote/dates";
 import type { HandoffDetails } from "@/lib/quote/handoff";
+import { clearQuoteAccess } from "@/lib/quote/savedQuote";
 import { emptySelections, formatMoney, priceQuote, validateEvent, type QuoteEvent, type QuoteSelections } from "@/lib/quote/pricing";
 import { tourBookingUrl } from "@/lib/tourLink";
 import { FormBotFields } from "./FormBotFields";
@@ -51,18 +52,30 @@ function TotalRow({ label, amount, strong = false }: { label: string; amount: st
   );
 }
 
-export function QuoteBuilder({ token, details }: { token: string; details: HandoffDetails }) {
+export function QuoteBuilder({
+  token,
+  details,
+  onStartNewInquiry,
+}: {
+  token: string;
+  details: HandoffDetails;
+  /** Given for a returning visitor: forgets this estimator and shows the inquiry form again. */
+  onStartNewInquiry?: () => void;
+}) {
   const [eventType, setEventType] = useState<EventType>(details.eventType);
   const [eventDate, setEventDate] = useState(details.eventDate);
   const [guestText, setGuestText] = useState(String(details.guestCount));
   const [editing, setEditing] = useState(false);
   const [selections, setSelections] = useState<QuoteSelections>(emptySelections);
   const [saveState, saveAction, saving] = useActionState(saveQuote, initialSaveState);
-  const sectionRef = useRef<HTMLElement>(null);
-
-  // Arriving straight from the inquiry form: bring the builder into view.
+  // The server no longer accepts this estimator's hand-off: stop offering it on later visits.
   useEffect(() => {
-    sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (saveState.status === "error" && saveState.accessLost) clearQuoteAccess();
+  }, [saveState]);
+
+  // Arriving straight from the inquiry form: show the page heading, which now introduces the quote.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
   const today = todayInVenueTimeZone();
@@ -81,18 +94,24 @@ export function QuoteBuilder({ token, details }: { token: string; details: Hando
 
   return (
     <section
-      ref={sectionRef}
-      aria-labelledby="quote-heading"
-      className="-mx-4 sm:mx-0 scroll-mt-navigation-mobile lg:scroll-mt-navigation rounded-lg bg-white/60 border border-gray/20 px-4 py-8 sm:p-10"
+      aria-label="Your instant quote"
+      className="-mx-4 sm:mx-0 rounded-lg bg-white/60 border border-gray/20 px-4 py-8 sm:p-10"
     >
       <header className="text-center mb-10">
         <p className="text-body-extra-small font-dm-sans text-burgundy mb-4">
-          Thanks, {details.firstName}! We&apos;ve received your inquiry and sent a confirmation to {details.email}.
+          {onStartNewInquiry ? (
+            <>
+              Welcome back, {details.firstName}! Pick up where you left off.{" "}
+              <button type="button" onClick={onStartNewInquiry} className="underline hover:text-ground cursor-pointer">
+                Not you, or planning a different event? Start a new inquiry
+              </button>
+            </>
+          ) : (
+            <>
+              Thanks, {details.firstName}! We&apos;ve received your inquiry and sent a confirmation to {details.email}.
+            </>
+          )}
         </p>
-        <h2 id="quote-heading" className="text-display-5 sm:text-display-4 font-seriff-condensed font-light text-burgundy mb-3">
-          {quoteCopy.heading}
-        </h2>
-        <p className="text-body-extra-small font-dm-sans text-ground max-w-2xl mx-auto mb-4">{quoteCopy.intro}</p>
         <p className="text-body-small font-seriff text-ground">
           {eventType} · {event ? formatWeekdayDate(event.eventDate) : "Choose a date"} · {Number.isFinite(draft.guestCount) ? draft.guestCount : "?"}{" "}
           guests
@@ -241,7 +260,7 @@ export function QuoteBuilder({ token, details }: { token: string; details: Hando
           <fieldset>
             <legend className={sectionTitle}>Bar package</legend>
             <p className={sectionHint}>
-              Priced per guest, with a {formatMoney(barMinimums[eventType])} minimum. Choosing no bar has no minimum.
+              Priced per guest, with a {formatMoney(barMinimums[eventType])} minimum.
             </p>
             <div className="space-y-3">
               {barPackages.map((pkg) => (
@@ -326,6 +345,19 @@ export function QuoteBuilder({ token, details }: { token: string; details: Hando
           What&apos;s included with your rental
         </h3>
         <p className="text-body-extra-small font-dm-sans text-gray text-center mb-8">Every rental comes with all of this, at no extra cost.</p>
+        <div className="mb-10 rounded-md bg-pink/30 px-6 py-5 text-center">
+          <h4 className="text-label-medium font-dm-sans font-semibold uppercase tracking-wide text-bark mb-3">{poppySpecial.heading}</h4>
+          <ul className="inline-flex flex-col items-start space-y-2 text-left">
+            {poppySpecial.items.map((item) => (
+              <li key={item} className="flex gap-2 text-body-extra-small font-dm-sans text-ground">
+                <span aria-hidden="true" className="text-burgundy">
+                  ✓
+                </span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           {includedAmenities.map((group) => (
             <div key={group.heading}>
@@ -343,19 +375,6 @@ export function QuoteBuilder({ token, details }: { token: string; details: Hando
             </div>
           ))}
         </div>
-        <div className="mt-10 text-center">
-          <h4 className="text-label-medium font-dm-sans font-semibold uppercase tracking-wide text-bark mb-3">{poppySpecial.heading}</h4>
-          <ul className="inline-flex flex-col items-start space-y-2 text-left">
-            {poppySpecial.items.map((item) => (
-              <li key={item} className="flex gap-2 text-body-extra-small font-dm-sans text-ground">
-                <span aria-hidden="true" className="text-burgundy">
-                  ✓
-                </span>
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
         {eventType === "Wedding" && (
           <div className="mt-10 rounded-md bg-pink/30 px-6 py-5 text-center">
             <h4 className="text-label-medium font-dm-sans font-semibold uppercase tracking-wide text-bark mb-2">{planningTeamHighlight.heading}</h4>
@@ -366,7 +385,7 @@ export function QuoteBuilder({ token, details }: { token: string; details: Hando
           <a href={tourBookingUrl(today)} target="_blank" rel="noopener noreferrer" className={`${ctaButton} text-white bg-burgundy hover:bg-pink hover:text-burgundy`}>
             Book a tour
           </a>
-          <Link href="/vw" className={`${ctaButton} text-burgundy border border-burgundy hover:bg-pink`}>
+          <Link href="/vw" target="_blank" rel="noopener noreferrer" className={`${ctaButton} text-burgundy border border-burgundy hover:bg-pink`}>
             Book the bus
           </Link>
         </div>

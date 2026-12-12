@@ -73,42 +73,56 @@ const optionalName = (label: string) =>
     .optional()
     .transform((v) => v || undefined);
 
-export const inquirySchema = z.object({
-  firstName: personName("Your name"),
-  lastName: personName("Last name"),
-  fianceName: optionalName("Fiancé name"),
-  fianceLastName: optionalName("Fiancé last name"),
-  email: z.string().trim().email("Enter a valid email address.").max(254),
-  phone: phoneSchema,
-  eventType: z.enum(eventTypes, { message: "Please select the type of event." }),
-  eventDate: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Event date is required.")
-    .refine((v) => !Number.isNaN(Date.parse(v)), "Enter a valid event date.")
-    .refine((v) => v >= todayInVenueTimeZone(), "Event date can't be in the past."),
-  guestCount: z
-    .string()
-    .trim()
-    .regex(/^\d+$/, "Number of guests is required.")
-    .refine((v) => {
-      const n = Number(v);
-      return n >= 1 && n <= 1000;
-    }, "Enter a number of guests between 1 and 1000."),
-  promoCode: z
-    .string()
-    .trim()
-    .max(30, "Promo code is too long.")
-    .regex(/^[A-Za-z0-9-]*$/, "Promo code can only contain letters, numbers and hyphens.")
-    .optional(),
-  message: z
-    .string()
-    .trim()
-    .min(1, "Message is required.")
-    .max(5000, "Message is too long."),
-  hearAboutUs: z.enum(hearAboutUsOptions, {
-    message: "Please select how you heard about us.",
-  }),
-});
+export const inquirySchema = z
+  .object({
+    firstName: personName("Your name"),
+    lastName: personName("Last name"),
+    /** Required for weddings; not asked for other events. */
+    fianceName: optionalName("Fiancé name"),
+    fianceLastName: optionalName("Fiancé last name"),
+    email: z.string().trim().email("Enter a valid email address.").max(254),
+    phone: phoneSchema,
+    eventType: z.enum(eventTypes, { message: "Please select the type of event." }),
+    eventDate: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Event date is required.")
+      .refine((v) => !Number.isNaN(Date.parse(v)), "Enter a valid event date.")
+      .refine((v) => v >= todayInVenueTimeZone(), "Event date can't be in the past."),
+    guestCount: z
+      .string()
+      .trim()
+      .regex(/^\d+$/, "Number of guests is required.")
+      .refine((v) => {
+        const n = Number(v);
+        return n >= 1 && n <= 1000;
+      }, "Enter a number of guests between 1 and 1000."),
+    promoCode: z
+      .string()
+      .trim()
+      .max(30, "Promo code is too long.")
+      .regex(/^[A-Za-z0-9-]*$/, "Promo code can only contain letters, numbers and hyphens.")
+      .optional(),
+    message: z
+      .string()
+      .trim()
+      .min(1, "Message is required.")
+      .max(5000, "Message is too long."),
+    hearAboutUs: z.enum(hearAboutUsOptions, {
+      message: "Please select how you heard about us.",
+    }),
+  })
+  // Weddings need both fiancé names; other events don't ask for them, and any sent are dropped.
+  .check((ctx) => {
+    const data = ctx.value;
+    if (data.eventType !== "Wedding") return;
+    if (!data.fianceName) {
+      ctx.issues.push({ code: "custom", message: "Fiancé name is required.", path: ["fianceName"], input: data.fianceName });
+    }
+    if (!data.fianceLastName) {
+      ctx.issues.push({ code: "custom", message: "Fiancé last name is required.", path: ["fianceLastName"], input: data.fianceLastName });
+    }
+  })
+  .transform((data) => (data.eventType === "Wedding" ? data : { ...data, fianceName: undefined, fianceLastName: undefined }));
 
 export type InquiryInput = z.infer<typeof inquirySchema>;

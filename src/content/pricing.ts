@@ -1,7 +1,7 @@
 /**
  * The Poppy Estate rate card. Weddings: the Venue Pricing info packet (pages 9–10).
- * Non-wedding events: the non-wedding venue rental rate sheet. Bar minimums and
- * the "No bar" option are as set by the venue team.
+ * Non-wedding events: the non-wedding venue rental rate sheet. Bar minimums are as
+ * set by the venue team.
  *
  * To change a price: edit the numbers here, then run `npm test`. The tests in
  * pricing.test.ts pin these numbers, so update them too; a failing test is the
@@ -87,28 +87,23 @@ export const barPackages = [
     perGuest: 39,
     alcoholic: true,
   },
-  {
-    id: "no-bar",
-    label: "No bar",
-    description: "No bartenders or bar service, including non-alcoholic drinks.",
-    perGuest: 0,
-    alcoholic: false,
-  },
 ] as const;
 export type BarPackageId = (typeof barPackages)[number]["id"];
 
-/**
- * Every bar package is raised to at least this amount, by event type.
- * "No bar" has no bar charges and no minimum.
- */
+/** Every bar package is raised to at least this amount, by event type. */
 export const barMinimums: Record<EventType, number> = { Wedding: 3500, "Non-wedding": 1500 };
-export const BAR_MINIMUM_EXEMPT: readonly BarPackageId[] = ["no-bar"];
 
 /** Alcohol tax, as a whole-number percentage of alcohol charges. */
 export const ALCOHOL_TAX_PERCENT = 10;
 
 /** A saved quote is valid for this many days from the day it was issued. */
 export const QUOTE_VALID_DAYS = 7;
+
+/**
+ * After an inquiry, the visitor's browser remembers their quote estimator for
+ * this many days, so they can come back to it without inquiring again.
+ */
+export const QUOTE_ACCESS_DAYS = 15;
 
 /** Largest guest count a quote accepts (the inquiry form's limit). */
 export const MAX_GUESTS = 1000;

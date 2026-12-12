@@ -9,9 +9,10 @@
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { eventTypes, LEGACY_EVENT_TYPES } from "@/content/pricing";
+import { eventTypes, LEGACY_EVENT_TYPES, QUOTE_ACCESS_DAYS } from "@/content/pricing";
 
-export const HANDOFF_TTL_MS = 24 * 60 * 60 * 1000;
+/** How long a hand-off can be used to save quotes: as long as the browser remembers the estimator. */
+export const HANDOFF_TTL_MS = QUOTE_ACCESS_DAYS * 24 * 60 * 60 * 1000;
 /** Secrets shorter than this are treated as not configured. */
 export const MIN_QUOTE_SECRET_LENGTH = 32;
 

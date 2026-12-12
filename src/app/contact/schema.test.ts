@@ -4,6 +4,8 @@ import { inquirySchema } from "./schema";
 const valid = {
   firstName: "Sam",
   lastName: "Rivera",
+  fianceName: "Alex",
+  fianceLastName: "Chen",
   email: "sam@example.com",
   phone: "(630) 555-0100",
   eventType: "Wedding",
@@ -13,17 +15,34 @@ const valid = {
   hearAboutUs: "Instagram",
 };
 
+const nonWedding = { ...valid, eventType: "Non-wedding", fianceName: undefined, fianceLastName: undefined };
+
+describe("inquirySchema fiancé names", () => {
+  it("are required for a wedding", () => {
+    const r = inquirySchema.safeParse({ ...valid, fianceName: undefined, fianceLastName: "  " });
+    expect(r.error?.flatten().fieldErrors).toEqual({
+      fianceName: ["Fiancé name is required."],
+      fianceLastName: ["Fiancé last name is required."],
+    });
+  });
+
+  it("are reported alongside other errors", () => {
+    const r = inquirySchema.safeParse({ ...valid, email: "nope", fianceName: undefined });
+    expect(Object.keys(r.error!.flatten().fieldErrors).sort()).toEqual(["email", "fianceName"]);
+  });
+
+  it("aren't needed for a non-wedding event", () => {
+    expect(inquirySchema.safeParse(nonWedding).success).toBe(true);
+  });
+
+  it("are dropped if sent with a non-wedding event", () => {
+    const data = inquirySchema.parse({ ...nonWedding, fianceName: "Alex", fianceLastName: "Chen" });
+    expect(data.fianceName).toBeUndefined();
+    expect(data.fianceLastName).toBeUndefined();
+  });
+});
+
 describe("inquirySchema fianceName", () => {
-  it("is optional", () => {
-    const r = inquirySchema.safeParse(valid);
-    expect(r.success).toBe(true);
-    expect(r.data?.fianceName).toBeUndefined();
-  });
-
-  it("treats blank as not given", () => {
-    expect(inquirySchema.parse({ ...valid, fianceName: "   " }).fianceName).toBeUndefined();
-  });
-
   it.each(["Alex", "José María", "Zoë"])("accepts %s", (name) => {
     expect(inquirySchema.parse({ ...valid, fianceName: `  ${name} ` }).fianceName).toBe(name);
   });
@@ -53,8 +72,7 @@ describe("inquirySchema hearAboutUs", () => {
 });
 
 describe("inquirySchema fianceLastName", () => {
-  it("is optional and independent of the first name", () => {
-    expect(inquirySchema.parse(valid).fianceLastName).toBeUndefined();
+  it("is independent of the first name", () => {
     expect(inquirySchema.parse({ ...valid, fianceLastName: " O'Brien-Smith " }).fianceLastName).toBe("O'Brien-Smith");
   });
 

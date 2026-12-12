@@ -60,7 +60,7 @@ describe("non-wedding venue rental", () => {
   });
 
   it("charges the Saturday rate on a holiday weekend, with no holiday fee", () => {
-    const quote = priceQuote(party(40, "2027-05-30"), select({ barPackage: "no-bar" }));
+    const quote = priceQuote(party(40, "2027-05-30"), select({ barPackage: null }));
     expect(line(quote, "venue-rental")?.amount).toBe(3500);
     expect(line(quote, "holiday-fee")).toBeUndefined();
     expect(quote.notes).toEqual(["Memorial Day weekend dates are priced at the Saturday rate."]);
@@ -68,7 +68,7 @@ describe("non-wedding venue rental", () => {
   });
 
   it("adds extra hours at $275/hr, untaxed", () => {
-    const quote = priceQuote(party(40), select({ extraHours: 2, barPackage: "no-bar" }));
+    const quote = priceQuote(party(40), select({ extraHours: 2, barPackage: null }));
     expect(line(quote, "extra-hours")).toMatchObject({ label: "Extra hours", detail: "$275 × 2 hours", amount: 550, taxable: false });
     expect(quote.total).toBe(3500 + 550);
   });
@@ -95,9 +95,9 @@ describe("non-wedding venue rental", () => {
 });
 
 describe("validation", () => {
-  it("requires a bar package (No bar counts)", () => {
+  it("requires a bar package", () => {
     expect(validateSelections(emptySelections)).toEqual(["Choose a bar package."]);
-    expect(validateSelections(select({ barPackage: "no-bar" }))).toEqual([]);
+    expect(validateSelections(select({ barPackage: "non-alcoholic" }))).toEqual([]);
   });
 
   it("checks the event details", () => {
@@ -167,16 +167,8 @@ describe("priceQuote", () => {
     expect(line(priceQuote(wedding(90), select({ barPackage: "beer-wine-liquor" })), "bar-minimum")).toBeUndefined();
   });
 
-  it("charges nothing for No bar, with no minimum", () => {
-    const quote = priceQuote(wedding(150), select({ barPackage: "no-bar" }));
-    expect(line(quote, "no-bar")).toMatchObject({ label: "No bar", amount: 0 });
-    expect(line(quote, "bar-minimum")).toBeUndefined();
-    expect(quote.alcoholTax).toBe(0);
-    expect(quote.total).toBe(8250);
-  });
-
   it("adds a $2,500 untaxed holiday fee on a holiday weekend, on top of the Saturday rate", () => {
-    const quote = priceQuote({ eventType: "Wedding", eventDate: "2027-05-30", guestCount: 150 }, select({ barPackage: "no-bar" }));
+    const quote = priceQuote({ eventType: "Wedding", eventDate: "2027-05-30", guestCount: 150 }, select({ barPackage: null }));
     expect(line(quote, "venue-rental")?.amount).toBe(8250);
     expect(line(quote, "holiday-fee")).toMatchObject({ section: "venue", label: "Holiday fee", amount: 2500, taxable: false });
     expect(quote.subtotal).toBe(10750);
@@ -184,8 +176,8 @@ describe("priceQuote", () => {
   });
 
   it("adds no holiday fee off a holiday weekend, or on a weekday holiday itself", () => {
-    expect(line(priceQuote(wedding(150), select({ barPackage: "no-bar" })), "holiday-fee")).toBeUndefined();
-    const memorialDay = priceQuote({ eventType: "Wedding", eventDate: "2027-05-31", guestCount: 150 }, select({ barPackage: "no-bar" }));
+    expect(line(priceQuote(wedding(150), select({ barPackage: null })), "holiday-fee")).toBeUndefined();
+    const memorialDay = priceQuote({ eventType: "Wedding", eventDate: "2027-05-31", guestCount: 150 }, select({ barPackage: null }));
     expect(line(memorialDay, "holiday-fee")).toBeUndefined();
   });
 

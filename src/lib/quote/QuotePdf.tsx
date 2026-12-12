@@ -168,7 +168,7 @@ export function QuotePdf({ quote, event, details, quoteNumber, issuedOn, validTh
             : byId.has("extra-hours") && itemLine(byId.get("extra-hours")!)}
         </Section>
 
-        <Section title="BEVERAGE PACKAGE" footnotes={[`${formatMoney(barMinimums[event.eventType])} minimum, unless no bar`]}>
+        <Section title="BEVERAGE PACKAGE" footnotes={[`${formatMoney(barMinimums[event.eventType])} minimum`]}>
           {barLines.map(itemLine)}
         </Section>
 
