@@ -53,7 +53,6 @@ function venueNotificationHtml(data: InquiryInput): string {
     ["Email", data.email],
     ["Phone", data.phone],
     ["Event Type", data.eventType],
-    ["Event Name", data.eventName],
     ["Event Date", formatEventDate(data.eventDate)],
     ["Number of Guests", data.guestCount],
     ["Promo Code", data.promoCode],
@@ -74,7 +73,6 @@ function guestConfirmationHtml(data: InquiryInput): string {
     <p>Here's what you sent us:</p>
     ${fianceFullName(data) ? `<p><strong>Fiancé Name:</strong> ${fianceFullName(data)}</p>` : ""}
     <p><strong>Event Type:</strong> ${data.eventType}</p>
-    <p><strong>Event Name:</strong> ${data.eventName || "—"}</p>
     <p><strong>Event Date:</strong> ${data.eventDate ? formatEventDate(data.eventDate) : "—"}</p>
     <p><strong>Number of Guests:</strong> ${data.guestCount || "—"}</p>
     ${data.promoCode ? `<p><strong>Promo Code:</strong> ${data.promoCode}</p>` : ""}

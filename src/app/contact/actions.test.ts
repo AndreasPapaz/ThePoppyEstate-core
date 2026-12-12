@@ -32,7 +32,6 @@ function inquiry(overrides: Record<string, string> = {}): FormData {
     email: "sam@example.com",
     phone: "(630) 555-0100",
     eventType: "Wedding",
-    eventName: "Sam & Alex",
     eventDate: "2099-06-12",
     guestCount: "150",
     message: "We'd love to tour!",

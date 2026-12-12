@@ -7,7 +7,6 @@ const valid = {
   email: "sam@example.com",
   phone: "(630) 555-0100",
   eventType: "Wedding",
-  eventName: "Sam & Alex Wedding",
   eventDate: "2099-06-12",
   guestCount: "150",
   message: "We'd love to tour!",
@@ -84,13 +83,8 @@ describe("inquirySchema eventType", () => {
 });
 
 describe("inquirySchema eventName", () => {
-  it("is optional", () => {
-    expect(inquirySchema.parse({ ...valid, eventName: "" }).eventName).toBeUndefined();
-    expect(inquirySchema.parse({ ...valid, eventName: undefined }).eventName).toBeUndefined();
-  });
-
-  it("still rejects links", () => {
-    expect(inquirySchema.safeParse({ ...valid, eventName: "www.spam.com" }).success).toBe(false);
+  it("is no longer collected", () => {
+    expect(inquirySchema.parse({ ...valid, eventName: "Sam & Alex Wedding" })).not.toHaveProperty("eventName");
   });
 });
 

@@ -43,7 +43,7 @@
 
 ## 7. Revisions after review
 
-- [x] 7.1 Inquiry form: Event Name optional, YouTube option, Number of Guests as a numeric text field that ignores the scroll wheel; verified by schema tests and in the browser (scrolling over the field leaves 150 unchanged)
+- [x] 7.1 Inquiry form: Event Name removed (first made optional, then dropped after review), YouTube option, Number of Guests as a numeric text field that ignores the scroll wheel; verified by schema tests and in the browser (scrolling over the field leaves 150 unchanged)
 - [x] 7.2 Go straight to the quote builder after a successful inquiry, with the thank-you line inside it and scroll offset for the fixed header; verified in the browser at 1280px and 375px
 - [x] 7.3 Editable event type, date, and guest count at the top of the builder, validated in the browser and on the server, with the venue email noting the original inquiry details when changed; verified by action tests and in the browser (Shower, Tuesday December 11, 2029, 40 guests → $9,600)
 - [x] 7.4 $3,500 bar minimum for every event type, bold "Added to meet the $3,500 bar minimum" adjustment, and a No bar ($0, no minimum) option; verified by pricing tests (150 guests Non-alcoholic → $1,250 adjustment) and in the browser and PDF

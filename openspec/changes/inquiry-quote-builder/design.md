@@ -62,7 +62,7 @@
 `eventType: z.enum(["Wedding","Shower","Corporate","Celebration","Other"])` is added to `inquirySchema`. It is a required select placed after the name fields and appears in both inquiry emails. The PDF heading is "WEDDING QUOTE" only when it is Wedding. The bar minimum applies to every event type.
 
 ### 7. Inquiry form tweaks
-Event Name is optional (blank becomes undefined, links still rejected). "YouTube" joins the hear-about-us options. Number of Guests is a numeric text field (`inputMode="numeric"`) rather than `type="number"`, so scrolling over it can't change the value; the server still enforces 1–1000.
+The Event Name field is removed from the form, the schema, and both inquiry emails. "YouTube" joins the hear-about-us options. Number of Guests is a numeric text field (`inputMode="numeric"`) rather than `type="number"`, so scrolling over it can't change the value; the server still enforces 1–1000.
 
 ## Risks / Trade-offs
 

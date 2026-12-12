@@ -9,7 +9,9 @@ Collects event inquiries from prospective clients on the public site. It notifie
 ### Requirement: Inquiry fields
 The inquiry form SHALL collect the following fields:
 - **Required:** Your Name, Last Name, Email, Phone, Event type, Event Date, Number of Guests, Message, and How did you hear about us.
-- **Optional:** Fiancé Name, Fiancé Last Name, and Event Name.
+- **Optional:** Fiancé Name and Fiancé Last Name.
+
+The form SHALL NOT ask for an Event Name.
 - **Promo inquiry page only:** Promo Code.
 
 #### Scenario: Required fields missing
@@ -17,7 +19,7 @@ The inquiry form SHALL collect the following fields:
 - **THEN** it is not sent and the Event type field shows "Please select the type of event."
 
 #### Scenario: Optional fields
-- **WHEN** the form is submitted with both fiancé fields and Event Name blank
+- **WHEN** the form is submitted with both fiancé fields blank
 - **THEN** it is accepted
 
 #### Scenario: Guest count ignores the scroll wheel

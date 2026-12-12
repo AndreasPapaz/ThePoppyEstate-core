@@ -44,9 +44,6 @@ export const phoneSchema = z
     return digits >= 7 && digits <= 15;
   }, "Enter a valid phone number.");
 
-/** Catches links in fields that should never contain one. */
-const URL_PATTERN = /(https?:\/\/|www\.|:\/\/|\.(com|net|org|io|ru|xyz|top|info)\b)/i;
-
 /** Today's date (YYYY-MM-DD) in the venue's time zone. */
 export function todayInVenueTimeZone(now = new Date()): string {
   // en-CA formats as YYYY-MM-DD.
@@ -66,16 +63,6 @@ const personName = (label: string) =>
     .max(50, `${label} is too long.`)
     .regex(NAME_PATTERN, `${label} can only contain letters, spaces, hyphens and apostrophes.`);
 
-/** Optional free text without links; blank becomes undefined. */
-const optionalPlainText = (label: string, max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max, `${label} is too long.`)
-    .refine((v) => !URL_PATTERN.test(v), `${label} can't contain a link.`)
-    .optional()
-    .transform((v) => v || undefined);
-
 /** Optional name; blank becomes undefined. */
 const optionalName = (label: string) =>
   z
@@ -94,7 +81,6 @@ export const inquirySchema = z.object({
   email: z.string().trim().email("Enter a valid email address.").max(254),
   phone: phoneSchema,
   eventType: z.enum(eventTypes, { message: "Please select the type of event." }),
-  eventName: optionalPlainText("Event name", 100),
   eventDate: z
     .string()
     .trim()

@@ -190,12 +190,6 @@ export function ContactView({
               )}
             </div>
             <Field
-              label="Event Name"
-              name="eventName"
-              maxLength={100}
-              error={fieldErrors?.eventName}
-            />
-            <Field
               label="Event Date"
               name="eventDate"
               type="date"
