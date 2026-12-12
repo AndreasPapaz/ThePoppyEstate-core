@@ -6,6 +6,7 @@ const valid = {
   lastName: "Rivera",
   email: "sam@example.com",
   phone: "(630) 555-0100",
+  eventType: "Wedding",
   eventName: "Sam & Alex Wedding",
   eventDate: "2099-06-12",
   guestCount: "150",
@@ -61,5 +62,40 @@ describe("inquirySchema fianceLastName", () => {
   it.each(["Chen2", "<i>x</i>", "x".repeat(51)])("rejects %j", (name) => {
     const r = inquirySchema.safeParse({ ...valid, fianceLastName: name });
     expect(r.error?.flatten().fieldErrors.fianceLastName?.[0]).toMatch(/Fiancé last name/);
+  });
+});
+
+describe("inquirySchema eventType", () => {
+  it("is required", () => {
+    const r = inquirySchema.safeParse({ ...valid, eventType: undefined });
+    expect(r.success).toBe(false);
+    expect(r.error?.flatten().fieldErrors.eventType?.[0]).toBe("Please select the type of event.");
+  });
+
+  it.each(["Wedding", "Shower", "Corporate", "Celebration", "Other"])("accepts %s", (eventType) => {
+    expect(inquirySchema.parse({ ...valid, eventType }).eventType).toBe(eventType);
+  });
+
+  it.each(["Gala", "", "wedding"])("rejects %j", (eventType) => {
+    const r = inquirySchema.safeParse({ ...valid, eventType });
+    expect(r.success).toBe(false);
+    expect(r.error?.flatten().fieldErrors.eventType?.[0]).toBe("Please select the type of event.");
+  });
+});
+
+describe("inquirySchema eventName", () => {
+  it("is optional", () => {
+    expect(inquirySchema.parse({ ...valid, eventName: "" }).eventName).toBeUndefined();
+    expect(inquirySchema.parse({ ...valid, eventName: undefined }).eventName).toBeUndefined();
+  });
+
+  it("still rejects links", () => {
+    expect(inquirySchema.safeParse({ ...valid, eventName: "www.spam.com" }).success).toBe(false);
+  });
+});
+
+describe("inquirySchema hearAboutUs YouTube", () => {
+  it("accepts YouTube", () => {
+    expect(inquirySchema.parse({ ...valid, hearAboutUs: "YouTube" }).hearAboutUs).toBe("YouTube");
   });
 });

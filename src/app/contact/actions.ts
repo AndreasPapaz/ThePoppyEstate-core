@@ -9,6 +9,7 @@ import {
   VENUE_RECIPIENTS,
 } from "@/lib/email";
 import { getRequestContext } from "@/lib/request-context";
+import { readQuoteSecret, signHandoff, type HandoffDetails } from "@/lib/quote/handoff";
 import type { InquiryInput } from "./schema";
 import { inquirySchema } from "./schema";
 import {
@@ -21,7 +22,8 @@ import {
 export type InquiryFormState =
   | { status: "idle" }
   | { status: "error"; message?: string; fieldErrors?: Partial<Record<keyof InquiryInput, string>> }
-  | { status: "success" };
+  /** `quote` is present only for a real (non-bot) inquiry when quotes are configured. */
+  | { status: "success"; quote?: { token: string; details: HandoffDetails } };
 
 /** Only these forms show a Promo Code field; anything else sending one is ignored. */
 const PROMO_FORMS = new Set(["promo-inquire"]);
@@ -50,6 +52,7 @@ function venueNotificationHtml(data: InquiryInput): string {
     ["Fiancé Name", fianceFullName(data)],
     ["Email", data.email],
     ["Phone", data.phone],
+    ["Event Type", data.eventType],
     ["Event Name", data.eventName],
     ["Event Date", formatEventDate(data.eventDate)],
     ["Number of Guests", data.guestCount],
@@ -70,6 +73,7 @@ function guestConfirmationHtml(data: InquiryInput): string {
     <p>Thank you for reaching out to The Poppy Estate. We've received your inquiry and will be in touch soon.</p>
     <p>Here's what you sent us:</p>
     ${fianceFullName(data) ? `<p><strong>Fiancé Name:</strong> ${fianceFullName(data)}</p>` : ""}
+    <p><strong>Event Type:</strong> ${data.eventType}</p>
     <p><strong>Event Name:</strong> ${data.eventName || "—"}</p>
     <p><strong>Event Date:</strong> ${data.eventDate ? formatEventDate(data.eventDate) : "—"}</p>
     <p><strong>Number of Guests:</strong> ${data.guestCount || "—"}</p>
@@ -137,5 +141,32 @@ export async function submitInquiry(
     };
   }
 
-  return { status: "success" };
+  return { status: "success", quote: quoteHandoff(data) };
+}
+
+/** Signs the inquiry's details for the quote builder, or undefined when quotes aren't configured. */
+function quoteHandoff(data: InquiryInput): { token: string; details: HandoffDetails } | undefined {
+  const secret = readQuoteSecret();
+  if (!secret) {
+    console.warn("[quote] QUOTE_SIGNING_SECRET is missing or shorter than 32 characters, so no instant quote was offered.");
+    return undefined;
+  }
+  const details: HandoffDetails = {
+    firstName: data.firstName,
+    lastName: data.lastName,
+    fianceName: data.fianceName,
+    fianceLastName: data.fianceLastName,
+    email: data.email,
+    phone: data.phone,
+    eventType: data.eventType,
+    eventDate: data.eventDate,
+    guestCount: Number(data.guestCount),
+  };
+  try {
+    return { token: signHandoff(details, secret), details };
+  } catch (error) {
+    // The inquiry was still sent; just don't offer a quote.
+    console.error("Failed to sign quote hand-off:", error);
+    return undefined;
+  }
 }

@@ -31,10 +31,11 @@ export function formatEventDate(date: string): string {
 }
 
 type SendPayload = Parameters<Resend["emails"]["send"]>[0];
+type SendOptions = Parameters<Resend["emails"]["send"]>[1];
 
 /** Resend's SDK returns `{ error }` instead of throwing; surface it so callers' catch blocks see failures. */
-export async function sendEmail(resend: Resend, payload: SendPayload): Promise<void> {
-  const { error } = await resend.emails.send(payload);
+export async function sendEmail(resend: Resend, payload: SendPayload, options?: SendOptions): Promise<void> {
+  const { error } = await resend.emails.send(payload, options);
   if (error) {
     throw new Error(`Resend ${error.name}: ${error.message}`);
   }

@@ -52,6 +52,25 @@ https://www.thepoppyestate.com/tour-day?time=11:00&date=2027-03-14&names=Sam%20%
 The tour time and date are fixed by the link; couples can't change them on the page. They can pick
 the closing attraction (shopping, park, casino or theater) when more than one is open then.
 
+**Automatic email from Calendly.** When someone books a tour in Calendly, Calendly calls
+`/api/calendly/webhook`, which emails the invitee their `/tour-day` link through Resend. The time is
+converted to Aurora time, and the invitee's name from Calendly is used as `names`. If they reschedule,
+they get an updated link. Setup (needs a Calendly Standard plan or higher):
+
+1. In Calendly, go to **Integrations → API & Webhooks** and create a personal access token.
+2. Generate a signing key with `openssl rand -hex 32`.
+3. Find your organization URI: `curl -H "Authorization: Bearer $TOKEN" https://api.calendly.com/users/me`
+   (`resource.current_organization`). To limit the email to the tour, also find the tour event
+   type's `uri` with `curl -H "Authorization: Bearer $TOKEN" "https://api.calendly.com/event_types?organization=$ORG"`.
+4. Create the webhook subscription:
+   ```bash
+   curl -X POST https://api.calendly.com/webhook_subscriptions \
+     -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+     -d '{"url":"https://www.thepoppyestate.com/api/calendly/webhook","events":["invitee.created"],"organization":"'$ORG'","scope":"organization","signing_key":"'$SIGNING_KEY'"}'
+   ```
+5. In Vercel, set `CALENDLY_WEBHOOK_SIGNING_KEY` and, recommended, `CALENDLY_TOUR_EVENT_TYPE_URI`,
+   then redeploy. Without the event type, **every** Calendly booking gets an itinerary email.
+
 **Updating places.** Places, hours and the time-of-day rules are in
 `src/content/tourDay.ts`. Each place has weekly `hours`, a `source`, and a
 `lastVerified` date. Review every place at least quarterly. Check its hours and
@@ -59,6 +78,33 @@ address, update the entry, and bump `lastVerified`. Run `npm test` afterwards: i
 checks every place's coordinates, hours format and categories. Places are
 suggested in list order within a category, so move a favorite higher to suggest
 it first.
+
+## Instant quotes
+
+After someone submits the inquiry form (`/contact` or `/promo-inquire`), the form is replaced straight away by the quote builder, opening with a short thank-you line. It is pre-filled with the inquiry's event type, date and guest count, which the visitor can edit at the top. They pick venue add-ons and a bar package (or No bar), and totals update as they choose. Below the quote, "What's included with your rental" lists the amenities every rental comes with.
+
+**Email me this quote** reprices everything on the server, then emails a PDF quote to the visitor and to hello@ and rachel@thepoppyestate.com. The venue copy has reply-to set to the visitor. Quotes aren't stored anywhere: the emailed PDF is the record.
+
+### Setup
+
+Set `QUOTE_SIGNING_SECRET` (32+ random characters, e.g. `openssl rand -base64 32`) in `.env.local` and in Vercel (Production and Preview). It signs the inquiry details passed to the quote builder, so a quote can only be emailed after a real inquiry, and only to the address on that inquiry. Without it, inquiries work as before and no quote is offered. Changing it invalidates quote links less than 24 hours old.
+
+### Updating prices
+
+All prices live in `src/content/pricing.ts`, which is taken from pages 9–10 of the Venue Pricing info packet:
+- venue rental by season and day
+- Ceremony + Rehearsal and Early Access
+- bar packages, including No bar
+- the $3,500 bar minimum (every event type except No bar)
+- the alcohol tax rate
+- how long a quote is valid
+- the "What's included" amenities and the wedding planning-team blurb
+
+To change a price, edit that file. Then update the matching number in `src/content/pricing.test.ts` and run `npm test`. The test pins every published number, so a price can't change by accident.
+
+The pricing rules themselves are in `src/lib/quote/pricing.ts`; holiday weekends are in `src/lib/quote/holidays.ts`. Every Friday–Sunday around 14 holidays is charged the Saturday rate. Their dates are computed for every year, so nothing needs updating annually.
+
+The PDF layout is `src/lib/quote/QuotePdf.tsx`; its fonts and logo are in `src/lib/quote/assets/`. Wording such as the terms line, the bar minimum note and the catering line is in `quoteCopy` in `src/content/pricing.ts`.
 
 ## Learn More
 

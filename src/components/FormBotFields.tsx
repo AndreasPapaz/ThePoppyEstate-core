@@ -32,13 +32,17 @@ export function FormBotFields({ formName }: { formName: string }) {
   return (
     <>
       <div className="hp-field" aria-hidden="true">
-        <label htmlFor={HONEYPOT_FIELD}>Company website</label>
+        <label htmlFor={HONEYPOT_FIELD}>Leave this field blank</label>
         <input
           id={HONEYPOT_FIELD}
           name={HONEYPOT_FIELD}
           type="text"
           tabIndex={-1}
           autoComplete="off"
+          data-1p-ignore
+          data-lpignore="true"
+          data-bwignore
+          data-form-type="other"
           defaultValue=""
         />
       </div>

@@ -1,10 +1,14 @@
 import { z } from "zod";
+import { eventTypes } from "@/content/pricing";
+
+export { eventTypes };
 
 export const hearAboutUsOptions = [
   "Family/Friend",
   "Facebook",
   "Instagram",
   "TikTok",
+  "YouTube",
   "Search Engine",
   "The Knot",
   "Here Comes the Guide",
@@ -62,13 +66,15 @@ const personName = (label: string) =>
     .max(50, `${label} is too long.`)
     .regex(NAME_PATTERN, `${label} can only contain letters, spaces, hyphens and apostrophes.`);
 
-const plainText = (label: string, max: number) =>
+/** Optional free text without links; blank becomes undefined. */
+const optionalPlainText = (label: string, max: number) =>
   z
     .string()
     .trim()
-    .min(1, `${label} is required.`)
     .max(max, `${label} is too long.`)
-    .refine((v) => !URL_PATTERN.test(v), `${label} can't contain a link.`);
+    .refine((v) => !URL_PATTERN.test(v), `${label} can't contain a link.`)
+    .optional()
+    .transform((v) => v || undefined);
 
 /** Optional name; blank becomes undefined. */
 const optionalName = (label: string) =>
@@ -87,7 +93,8 @@ export const inquirySchema = z.object({
   fianceLastName: optionalName("Fiancé last name"),
   email: z.string().trim().email("Enter a valid email address.").max(254),
   phone: phoneSchema,
-  eventName: plainText("Event name", 100),
+  eventType: z.enum(eventTypes, { message: "Please select the type of event." }),
+  eventName: optionalPlainText("Event name", 100),
   eventDate: z
     .string()
     .trim()

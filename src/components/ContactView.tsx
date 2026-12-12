@@ -4,8 +4,9 @@ import { useActionState } from "react";
 import Image from "next/image";
 import { Container } from "./Container";
 import { submitInquiry, type InquiryFormState } from "@/app/contact/actions";
-import { hearAboutUsOptions, NAME_INPUT_PATTERN, todayInVenueTimeZone } from "@/app/contact/schema";
+import { eventTypes, hearAboutUsOptions, NAME_INPUT_PATTERN, todayInVenueTimeZone } from "@/app/contact/schema";
 import { FormBotFields, useClientValue } from "./FormBotFields";
+import { QuoteBuilder } from "./QuoteBuilder";
 
 const inputClassName =
   "w-full rounded-md border border-gray/30 bg-white px-4 py-3 text-body-small font-seriff text-ground focus:outline-none focus:border-burgundy transition-colors";
@@ -66,6 +67,7 @@ export function ContactView({
   const [state, formAction, pending] = useActionState(submitInquiry, initialState);
   const minEventDate = useClientValue(todayInVenueTimeZone);
   const fieldErrors = state.status === "error" ? state.fieldErrors : undefined;
+  const quote = state.status === "success" ? state.quote : undefined;
 
   return (
     <section className="py-16 lg:py-24">
@@ -105,10 +107,13 @@ export function ContactView({
 
       <Container className="max-w-3xl">
         {state.status === "success" ? (
-          <p className="text-body font-seriff text-burgundy text-center">
-            Thanks — we&apos;ve received your inquiry and will be in touch. A confirmation has
-            been sent to your email.
-          </p>
+          // With quotes configured, the quote builder below replaces this message.
+          !quote && (
+            <p className="text-body font-seriff text-burgundy text-center">
+              Thanks — we&apos;ve received your inquiry and will be in touch. A confirmation has
+              been sent to your email.
+            </p>
+          )
         ) : (
           <form action={formAction} className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <FormBotFields formName={formName} />
@@ -166,10 +171,27 @@ export function ContactView({
               autoComplete="tel"
               error={fieldErrors?.phone}
             />
+            <div>
+              <label htmlFor="eventType" className="block text-label-medium font-dm-sans text-burgundy mb-2">
+                Event Type <span aria-hidden="true">*</span>
+              </label>
+              <select id="eventType" name="eventType" required defaultValue="" className={inputClassName}>
+                <option value="" disabled>
+                  Select an event type
+                </option>
+                {eventTypes.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+              {fieldErrors?.eventType && (
+                <p className="mt-1 text-label-small font-dm-sans text-burgundy">{fieldErrors.eventType}</p>
+              )}
+            </div>
             <Field
               label="Event Name"
               name="eventName"
-              required
               maxLength={100}
               error={fieldErrors?.eventName}
             />
@@ -184,10 +206,11 @@ export function ContactView({
             <Field
               label="Number of Guests"
               name="guestCount"
-              type="number"
               required
-              min={1}
-              max={1000}
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={4}
+              title="Whole number of guests, 1 to 1000."
               error={fieldErrors?.guestCount}
             />
             {showPromoCode && (
@@ -266,6 +289,12 @@ export function ContactView({
           </form>
         )}
       </Container>
+
+      {quote && (
+        <Container className="max-w-6xl mt-12">
+          <QuoteBuilder token={quote.token} details={quote.details} />
+        </Container>
+      )}
     </section>
   );
 }
