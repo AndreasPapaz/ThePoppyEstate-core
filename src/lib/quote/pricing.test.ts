@@ -11,40 +11,86 @@ import {
 } from "./pricing";
 
 const wedding = (guestCount: number, eventDate = "2027-06-12"): QuoteEvent => ({ eventType: "Wedding", eventDate, guestCount });
+const party = (guestCount: number, eventDate = "2027-06-12"): QuoteEvent => ({ eventType: "Non-wedding", eventDate, guestCount });
 const select = (overrides: Partial<QuoteSelections>): QuoteSelections => ({ ...emptySelections, ...overrides });
 const line = (quote: ReturnType<typeof priceQuote>, id: string) => quote.lineItems.find((i) => i.id === id);
 
 describe("venue rental", () => {
   it("prices a busy-season Saturday", () => {
-    expect(venueRentalFor("2027-06-12").amount).toBe(8250);
+    expect(venueRentalFor("2027-06-12", "Wedding").amount).toBe(8250);
   });
 
   it("prices an off-season weekday", () => {
-    expect(venueRentalFor("2028-01-12").amount).toBe(5750);
+    expect(venueRentalFor("2028-01-12", "Wedding").amount).toBe(5750);
   });
 
   it("switches season between March 31 and April 1", () => {
-    expect(venueRentalFor("2027-03-31").amount).toBe(5750);
-    expect(venueRentalFor("2027-04-01").amount).toBe(6000);
+    expect(venueRentalFor("2027-03-31", "Wedding").amount).toBe(5750);
+    expect(venueRentalFor("2027-04-01", "Wedding").amount).toBe(6000);
   });
 
   it("prices each day of the week", () => {
     // Busy season: Thu Jun 10 … Sun Jun 13, 2027.
-    expect(["2027-06-10", "2027-06-11", "2027-06-12", "2027-06-13"].map((d) => venueRentalFor(d).amount)).toEqual([6000, 7000, 8250, 6750]);
+    expect(["2027-06-10", "2027-06-11", "2027-06-12", "2027-06-13"].map((d) => venueRentalFor(d, "Wedding").amount)).toEqual([6000, 7000, 8250, 6750]);
     // Off season: Thu Feb 3 … Sun Feb 6, 2028 (no holiday nearby).
-    expect(["2028-02-03", "2028-02-04", "2028-02-05", "2028-02-06"].map((d) => venueRentalFor(d).amount)).toEqual([5750, 6500, 7250, 6000]);
+    expect(["2028-02-03", "2028-02-04", "2028-02-05", "2028-02-06"].map((d) => venueRentalFor(d, "Wedding").amount)).toEqual([5750, 6500, 7250, 6000]);
   });
 
   it("charges the Saturday rate on a holiday weekend", () => {
-    const rental = venueRentalFor("2027-05-30"); // Sunday before Memorial Day
+    const rental = venueRentalFor("2027-05-30", "Wedding"); // Sunday before Memorial Day
     expect(rental.amount).toBe(8250);
     expect(rental.holiday).toBe("Memorial Day");
-    expect(venueRentalFor("2027-12-24").amount).toBe(7250); // Christmas Eve, off-season Friday
-    expect(venueRentalFor("2028-01-14").amount).toBe(7250); // Friday of MLK weekend 2028
+    expect(venueRentalFor("2027-12-24", "Wedding").amount).toBe(7250); // Christmas Eve, off-season Friday
+    expect(venueRentalFor("2028-01-14", "Wedding").amount).toBe(7250); // Friday of MLK weekend 2028
   });
 
   it("charges the weekday rate on the holiday itself when it's a weekday", () => {
-    expect(venueRentalFor("2027-05-31").amount).toBe(6000);
+    expect(venueRentalFor("2027-05-31", "Wedding").amount).toBe(6000);
+  });
+});
+
+describe("non-wedding venue rental", () => {
+  it("charges $2,500 Sunday–Thursday and $3,500 Friday + Saturday, in every season", () => {
+    // Busy season: Sun Jun 6 … Sat Jun 12, 2027.
+    const busy = ["2027-06-06", "2027-06-07", "2027-06-10", "2027-06-11", "2027-06-12"];
+    expect(busy.map((d) => venueRentalFor(d, "Non-wedding").amount)).toEqual([2500, 2500, 2500, 3500, 3500]);
+    // Off season: Thu Feb 3 … Sun Feb 6, 2028.
+    const off = ["2028-02-03", "2028-02-04", "2028-02-05", "2028-02-06"];
+    expect(off.map((d) => venueRentalFor(d, "Non-wedding").amount)).toEqual([2500, 3500, 3500, 2500]);
+  });
+
+  it("charges the Saturday rate on a holiday weekend, with no holiday fee", () => {
+    const quote = priceQuote(party(40, "2027-05-30"), select({ barPackage: "no-bar" }));
+    expect(line(quote, "venue-rental")?.amount).toBe(3500);
+    expect(line(quote, "holiday-fee")).toBeUndefined();
+    expect(quote.notes).toEqual(["Memorial Day weekend dates are priced at the Saturday rate."]);
+    expect(quote.total).toBe(3500);
+  });
+
+  it("adds extra hours at $275/hr, untaxed", () => {
+    const quote = priceQuote(party(40), select({ extraHours: 2, barPackage: "no-bar" }));
+    expect(line(quote, "extra-hours")).toMatchObject({ label: "Extra hours", detail: "$275 × 2 hours", amount: 550, taxable: false });
+    expect(quote.total).toBe(3500 + 550);
+  });
+
+  it("ignores out-of-range extra hours, and extra hours on weddings", () => {
+    expect(line(priceQuote(party(40), select({ extraHours: 99 })), "extra-hours")).toBeUndefined();
+    expect(line(priceQuote(party(40), select({ extraHours: -1 })), "extra-hours")).toBeUndefined();
+    expect(line(priceQuote(wedding(40), select({ extraHours: 2 })), "extra-hours")).toBeUndefined();
+  });
+
+  it("ignores the wedding-only add-ons", () => {
+    const quote = priceQuote(party(40), select({ ceremony: true, earlyAccess: true }));
+    expect(quote.lineItems.map((i) => i.id)).toEqual(["venue-rental"]);
+  });
+
+  it("prices the sample quote: Friday in April, 250 guests, BYOB", () => {
+    const quote = priceQuote(party(250, "2027-04-16"), select({ barPackage: "non-alcoholic" }));
+    expect(quote.lineItems.map((i) => [i.label, i.amount])).toEqual([
+      ["Venue rental", 3500],
+      ["Non-alcoholic / BYOB", 3750],
+    ]);
+    expect(quote.subtotal).toBe(7250);
   });
 });
 
@@ -58,6 +104,8 @@ describe("validation", () => {
     const today = "2026-12-11";
     expect(validateEvent({ eventType: "Wedding", eventDate: "2029-12-11", guestCount: 150 }, today)).toEqual([]);
     expect(validateEvent({ eventType: "Wedding", eventDate: today, guestCount: 1 }, today)).toEqual([]);
+    expect(validateEvent({ eventType: "Non-wedding", eventDate: "2029-12-11", guestCount: 150 }, today)).toEqual([]);
+    expect(validateEvent({ eventType: "Shower", eventDate: "2029-12-11", guestCount: 150 }, today)).toEqual(["Choose an event type."]);
     expect(validateEvent({ eventType: "Gala", eventDate: "2029-12-11", guestCount: 150 }, today)).toEqual(["Choose an event type."]);
     expect(validateEvent({ eventType: "Wedding", eventDate: "2026-12-10", guestCount: 150 }, today)).toEqual(["Event date can't be in the past."]);
     expect(validateEvent({ eventType: "Wedding", eventDate: "2027-02-30", guestCount: 150 }, today)).toEqual(["Enter a valid event date."]);
@@ -107,11 +155,10 @@ describe("priceQuote", () => {
     expect(quote.alcoholTax).toBe(350); // 10% of $3,500
   });
 
-  it("applies the minimum to every event type", () => {
-    for (const eventType of ["Shower", "Corporate", "Celebration", "Other"] as const) {
-      const quote = priceQuote({ eventType, eventDate: "2027-06-12", guestCount: 40 }, select({ barPackage: "beer-wine" }));
-      expect(line(quote, "bar-minimum")?.amount, eventType).toBe(3500 - 1160);
-    }
+  it("applies a $1,500 minimum to non-wedding events", () => {
+    const quote = priceQuote(party(40), select({ barPackage: "beer-wine" }));
+    expect(line(quote, "bar-minimum")).toMatchObject({ amount: 1500 - 1160, detail: "Added to meet the $1,500 bar minimum" });
+    expect(line(priceQuote(party(100), select({ barPackage: "non-alcoholic" })), "bar-minimum")).toBeUndefined(); // $1,500 exactly
   });
 
   it("adds no adjustment once the package reaches the minimum", () => {

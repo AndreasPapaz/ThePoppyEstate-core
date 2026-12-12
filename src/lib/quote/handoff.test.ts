@@ -28,8 +28,14 @@ describe("quote hand-off", () => {
     expect(result).toEqual({ ok: true, handoff: { ...details, iat: NOW } });
   });
 
-  it.each([{ guestCount: 15 }, { eventDate: "2027-01-12" }, { eventType: "Shower" }])("rejects a tampered %o", (changes) => {
+  it.each([{ guestCount: 15 }, { eventDate: "2027-01-12" }, { eventType: "Non-wedding" }])("rejects a tampered %o", (changes) => {
     expect(verifyHandoff(tamper(signHandoff(details, SECRET, NOW), changes), SECRET, NOW)).toEqual({ ok: false, reason: "invalid" });
+  });
+
+  it("reads a link issued before the Wedding / Non-wedding split as Non-wedding", () => {
+    const payload = Buffer.from(JSON.stringify({ ...details, eventType: "Corporate", iat: NOW })).toString("base64url");
+    const token = `${payload}.${createHmac("sha256", SECRET).update(payload).digest("base64url")}`;
+    expect(verifyHandoff(token, SECRET, NOW)).toMatchObject({ ok: true, handoff: { eventType: "Non-wedding" } });
   });
 
   it("rejects a token signed with another secret", () => {

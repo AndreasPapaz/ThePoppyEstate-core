@@ -1,14 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { saveQuote, type SaveQuoteState } from "@/app/quote/actions";
 import { todayInVenueTimeZone } from "@/app/contact/schema";
 import {
-  BAR_MINIMUM,
+  barMinimums,
   barPackages,
   dayKindLabels,
   eventTypes,
+  EXTRA_HOUR_RATE,
   HOLIDAY_FEE,
+  isWedding,
+  MAX_EXTRA_HOURS,
   includedAmenities,
   planningTeamHighlight,
   poppySpecial,
@@ -21,6 +25,7 @@ import {
 import { formatWeekdayDate } from "@/lib/quote/dates";
 import type { HandoffDetails } from "@/lib/quote/handoff";
 import { emptySelections, formatMoney, priceQuote, validateEvent, type QuoteEvent, type QuoteSelections } from "@/lib/quote/pricing";
+import { tourBookingUrl } from "@/lib/tourLink";
 import { FormBotFields } from "./FormBotFields";
 
 const initialSaveState: SaveQuoteState = { status: "idle" };
@@ -31,6 +36,8 @@ const optionCard =
   "flex items-start gap-3 rounded-md border border-gray/30 bg-white px-4 py-3 transition-colors cursor-pointer has-[:checked]:border-burgundy has-[:checked]:bg-pink/30";
 const optionLabel = "text-body-small font-seriff text-ground";
 const optionPrice = "ml-auto shrink-0 text-label-medium font-dm-sans text-burgundy";
+const ctaButton =
+  "inline-block w-full sm:w-auto sm:min-w-[240px] text-center text-label-medium font-dm-sans rounded-full px-10 py-3 transition-colors";
 const fieldLabel = "block text-label-small font-dm-sans uppercase tracking-wide text-bark mb-1";
 const fieldInput =
   "w-full rounded-md border border-gray/30 bg-white px-3 py-2 text-body-extra-small font-dm-sans text-ground focus:outline-none focus:border-burgundy";
@@ -69,6 +76,7 @@ export function QuoteBuilder({ token, details }: { token: string; details: Hando
   ]
     .filter(Boolean)
     .join(" & ");
+  const wedding = isWedding(eventType);
   const update = (changes: Partial<QuoteSelections>) => setSelections((current) => ({ ...current, ...changes }));
 
   return (
@@ -171,46 +179,69 @@ export function QuoteBuilder({ token, details }: { token: string; details: Hando
         <div className="space-y-10 min-w-0">
           <fieldset>
             <legend className={sectionTitle}>Venue rental</legend>
-            <p className={sectionHint}>{quoteCopy.rentalIncludes}</p>
+            <p className={sectionHint}>{quoteCopy.rentalIncludes[eventType]}</p>
             {quote && (
               <div className="rounded-md border border-burgundy bg-pink/30 px-4 py-3 mb-3 flex items-start gap-3">
                 <div>
                   <p className={optionLabel}>
-                    {dayKindLabels[quote.venueRental.dayKind]}, {seasons[quote.venueRental.season].label.toLowerCase()}
+                    {dayKindLabels[quote.venueRental.dayKind]}, {wedding ? seasons[quote.venueRental.season].label.toLowerCase() : "3 hours"}
                   </p>
                   {quote.venueRental.holiday && (
                     <p className="text-body-extra-small font-dm-sans text-burgundy mt-1">
-                      {quote.venueRental.holiday} weekend: Saturday rate + {formatMoney(HOLIDAY_FEE)} holiday fee
+                      {quote.venueRental.holiday} weekend: Saturday rate{wedding && ` + ${formatMoney(HOLIDAY_FEE)} holiday fee`}
                     </p>
                   )}
                 </div>
                 <span className={optionPrice}>{formatMoney(quote.venueRental.amount)}</span>
               </div>
             )}
-            <div className="space-y-3">
-              {venueAddOns.map((addOn) => (
-                <label key={addOn.id} className={optionCard}>
-                  <input
-                    type="checkbox"
-                    name={addOn.id}
-                    checked={selections[addOn.id]}
-                    onChange={(e) => update({ [addOn.id]: e.target.checked })}
-                    className="mt-1.5 accent-burgundy"
-                  />
-                  <span>
-                    <span className={`block ${optionLabel}`}>{addOn.label}</span>
-                    <span className="block text-body-extra-small font-dm-sans text-gray">{addOn.description}</span>
-                  </span>
-                  <span className={optionPrice}>{formatMoney(addOn.price)}</span>
+            {wedding ? (
+              <div className="space-y-3">
+                {venueAddOns.map((addOn) => (
+                  <label key={addOn.id} className={optionCard}>
+                    <input
+                      type="checkbox"
+                      name={addOn.id}
+                      checked={selections[addOn.id]}
+                      onChange={(e) => update({ [addOn.id]: e.target.checked })}
+                      className="mt-1.5 accent-burgundy"
+                    />
+                    <span>
+                      <span className={`block ${optionLabel}`}>{addOn.label}</span>
+                      <span className="block text-body-extra-small font-dm-sans text-gray">{addOn.description}</span>
+                    </span>
+                    <span className={optionPrice}>{formatMoney(addOn.price)}</span>
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <div className="flex items-center gap-3 rounded-md border border-gray/30 bg-white px-4 py-3">
+                <label htmlFor="quote-extraHours" className="flex-1">
+                  <span className={`block ${optionLabel}`}>Extra hours</span>
+                  <span className="block text-body-extra-small font-dm-sans text-gray">Keep the celebration going beyond 3 hours.</span>
                 </label>
-              ))}
-            </div>
+                <select
+                  id="quote-extraHours"
+                  name="extraHours"
+                  value={selections.extraHours}
+                  onChange={(e) => update({ extraHours: Number(e.target.value) })}
+                  className="rounded-md border border-gray/30 bg-white px-2 py-1 text-body-extra-small font-dm-sans text-ground focus:outline-none focus:border-burgundy"
+                >
+                  {Array.from({ length: MAX_EXTRA_HOURS + 1 }, (_, h) => (
+                    <option key={h} value={h}>
+                      {h === 0 ? "None" : `${h} ${h === 1 ? "hour" : "hours"}`}
+                    </option>
+                  ))}
+                </select>
+                <span className={optionPrice}>{formatMoney(EXTRA_HOUR_RATE)}/hr</span>
+              </div>
+            )}
           </fieldset>
 
           <fieldset>
             <legend className={sectionTitle}>Bar package</legend>
             <p className={sectionHint}>
-              Priced per guest, with a {formatMoney(BAR_MINIMUM)} minimum. Choosing no bar has no minimum.
+              Priced per guest, with a {formatMoney(barMinimums[eventType])} minimum. Choosing no bar has no minimum.
             </p>
             <div className="space-y-3">
               {barPackages.map((pkg) => (
@@ -331,6 +362,14 @@ export function QuoteBuilder({ token, details }: { token: string; details: Hando
             <p className="text-body-extra-small font-dm-sans text-ground max-w-2xl mx-auto">{planningTeamHighlight.body}</p>
           </div>
         )}
+        <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+          <a href={tourBookingUrl(today)} target="_blank" rel="noopener noreferrer" className={`${ctaButton} text-white bg-burgundy hover:bg-pink hover:text-burgundy`}>
+            Book a tour
+          </a>
+          <Link href="/vw" className={`${ctaButton} text-burgundy border border-burgundy hover:bg-pink`}>
+            Book the bus
+          </Link>
+        </div>
       </div>
     </section>
   );

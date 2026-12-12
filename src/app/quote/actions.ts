@@ -7,7 +7,7 @@ import { logBotSignal, readFormName, readHoneypotValue, readTimeTrap } from "@/l
 import { FROM_EMAIL, sendEmail, VENUE_RECIPIENTS } from "@/lib/email";
 import { guestQuoteHtml, quotePdfFilename, venueQuoteHtml, venueQuoteSubject } from "@/lib/quote/emails";
 import { readQuoteSecret, verifyHandoff } from "@/lib/quote/handoff";
-import { priceQuote, validateEvent, validateSelections, type QuoteEvent, type QuoteSelections } from "@/lib/quote/pricing";
+import { clampExtraHours, priceQuote, validateEvent, validateSelections, type QuoteEvent, type QuoteSelections } from "@/lib/quote/pricing";
 import { generateQuoteNumber, quoteDates } from "@/lib/quote/quoteMeta";
 import { renderQuotePdf } from "@/lib/quote/QuotePdf";
 import { getRequestContext } from "@/lib/request-context";
@@ -42,6 +42,7 @@ function readQuoteRequest(formData: FormData): { ok: true; event: QuoteEvent; se
   const selections: QuoteSelections = {
     ceremony: field("ceremony") === "on",
     earlyAccess: field("earlyAccess") === "on",
+    extraHours: /^\d{1,2}$/.test(field("extraHours")) ? clampExtraHours(Number(field("extraHours"))) : 0,
     barPackage: barPackages.some((p) => p.id === barPackage) ? (barPackage as BarPackageId) : null,
   };
   const selectionErrors = validateSelections(selections);

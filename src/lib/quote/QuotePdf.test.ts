@@ -40,20 +40,20 @@ describe("quote heading", () => {
   });
 
   it("says EVENT QUOTE otherwise", () => {
-    expect(quoteHeading({ ...event, eventType: "Corporate" })).toBe("EVENT QUOTE | June 12, 2027 | 150 GUESTS");
+    expect(quoteHeading({ ...event, eventType: "Non-wedding" })).toBe("EVENT QUOTE | June 12, 2027 | 150 GUESTS");
   });
 });
 
 describe("renderQuotePdf", () => {
   it("renders the worked example on one page", async () => {
-    const pdf = await render(event, { ceremony: true, earlyAccess: false, barPackage: "beer-wine-liquor" }, "worked");
+    const pdf = await render(event, { ceremony: true, earlyAccess: false, extraHours: 0, barPackage: "beer-wine-liquor" }, "worked");
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
     expect(pageCount(pdf)).toBe(1);
   }, 30_000);
 
   it("renders a bar minimum adjustment and holiday note on one page", async () => {
-    const holiday: QuoteEvent = { eventType: "Shower", eventDate: "2027-05-30", guestCount: 40 };
-    const pdf = await render(holiday, { ceremony: true, earlyAccess: true, barPackage: "non-alcoholic" }, "minimum");
+    const holiday: QuoteEvent = { eventType: "Non-wedding", eventDate: "2027-05-30", guestCount: 40 };
+    const pdf = await render(holiday, { ceremony: false, earlyAccess: false, extraHours: 2, barPackage: "non-alcoholic" }, "minimum");
     expect(pageCount(pdf)).toBe(1);
   }, 30_000);
 });

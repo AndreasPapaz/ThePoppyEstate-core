@@ -94,10 +94,10 @@ describe("saveQuote", () => {
   }, 30_000);
 
   it("quotes the event details as edited, and tells the venue what the inquiry said", async () => {
-    await saveQuote(idle, request({ eventType: "Shower", eventDate: "2029-12-11", guestCount: "40", ceremony: "", barPackage: "beer-wine" }));
+    await saveQuote(idle, request({ eventType: "Non-wedding", eventDate: "2029-12-11", guestCount: "40", ceremony: "", extraHours: "1", barPackage: "beer-wine" }));
     const [venue] = mail.sent;
-    // Tue Dec 11, 2029 off-season weekday $5,750 + Beer + Wine $1,160 + $2,340 minimum adjustment; tax $350.
-    expect(venue.subject).toMatch(/: Shower, December 11, 2029, \$9,600$/);
+    // Tue Dec 11, 2029 non-wedding weekday $2,500 + 1 extra hour $275 + Beer + Wine $1,160 + $340 minimum adjustment; tax $150.
+    expect(venue.subject).toMatch(/: Non-wedding, December 11, 2029, \$4,425$/);
     expect(venue.html).toContain("<strong>Their inquiry said:</strong> Wedding, June 12, 2027, 150 guests");
     expect(venue.attachments![0].filename).toMatch(/^Poppy-Estate-Quote-PE-291211-/);
   }, 30_000);

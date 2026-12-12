@@ -1,6 +1,7 @@
 /**
- * The Poppy Estate rate card, from the Venue Pricing info packet (pages 9–10),
- * with the bar minimum and "No bar" option as set by the venue team.
+ * The Poppy Estate rate card. Weddings: the Venue Pricing info packet (pages 9–10).
+ * Non-wedding events: the non-wedding venue rental rate sheet. Bar minimums and
+ * the "No bar" option are as set by the venue team.
  *
  * To change a price: edit the numbers here, then run `npm test`. The tests in
  * pricing.test.ts pin these numbers, so update them too; a failing test is the
@@ -9,8 +10,14 @@
  * All amounts are whole US dollars.
  */
 
-export const eventTypes = ["Wedding", "Shower", "Corporate", "Celebration", "Other"] as const;
+/** Weddings and non-wedding events have separate rate cards. */
+export const eventTypes = ["Wedding", "Non-wedding"] as const;
 export type EventType = (typeof eventTypes)[number];
+
+/** Event types offered before the split; old inquiry links carrying one are read as "Non-wedding". */
+export const LEGACY_EVENT_TYPES: readonly string[] = ["Shower", "Corporate", "Celebration", "Other"];
+
+export const isWedding = (eventType: EventType) => eventType === "Wedding";
 
 export type Season = "off" | "busy";
 /** Weekday = Monday–Thursday. */
@@ -28,15 +35,26 @@ export const dayKindLabels: Record<DayKind, string> = {
   sunday: "Sunday",
 };
 
-/** 12-hour venue rental + 6-hour event time. Holiday weekends (Fri–Sun) use the Saturday rate plus HOLIDAY_FEE. */
+/** Weddings: 12-hour venue rental + 6-hour event time. Holiday weekends (Fri–Sun) use the Saturday rate plus HOLIDAY_FEE. */
 export const venueRentalRates: Record<Season, Record<DayKind, number>> = {
   off: { weekday: 5750, friday: 6500, saturday: 7250, sunday: 6000 },
   busy: { weekday: 6000, friday: 7000, saturday: 8250, sunday: 6750 },
 };
 
-/** Flat fee added to every holiday weekend date (Fri–Sun), on top of the Saturday rate. */
+/** Flat fee added to every holiday weekend wedding date (Fri–Sun), on top of the Saturday rate. Weddings only. */
 export const HOLIDAY_FEE = 2500;
 
+/**
+ * Non-wedding events: 3-hour venue rental + 30 minutes for setup and cleanup,
+ * the same in every season. Holiday weekends (Fri–Sun) use the Saturday rate, with no holiday fee.
+ */
+export const nonWeddingRentalRates: Record<DayKind, number> = { weekday: 2500, sunday: 2500, friday: 3500, saturday: 3500 };
+
+/** Non-wedding events only: each hour beyond the 3-hour rental. */
+export const EXTRA_HOUR_RATE = 275;
+export const MAX_EXTRA_HOURS = 6;
+
+/** Weddings only. */
 export const venueAddOns = [
   {
     id: "ceremony",
@@ -80,10 +98,10 @@ export const barPackages = [
 export type BarPackageId = (typeof barPackages)[number]["id"];
 
 /**
- * Every bar package is raised to at least this amount, for every event type.
+ * Every bar package is raised to at least this amount, by event type.
  * "No bar" has no bar charges and no minimum.
  */
-export const BAR_MINIMUM = 3500;
+export const barMinimums: Record<EventType, number> = { Wedding: 3500, "Non-wedding": 1500 };
 export const BAR_MINIMUM_EXEMPT: readonly BarPackageId[] = ["no-bar"];
 
 /** Alcohol tax, as a whole-number percentage of alcohol charges. */
@@ -99,11 +117,18 @@ export const quoteCopy = {
   heading: "Create a quote & make it yours",
   intro:
     "Mix, match, and customize with our instant quote tool. Explore different options, and submit as many quotes as you’d like. Ready to picture your perfect day? Book a tour today.",
-  rentalIncludes:
-    "An exclusive, 12-hour venue rental + a 6-hour event time (12 PM - 12 AM, reception 6 PM - 12 AM). All holiday weekend dates (Friday - Sunday) incur Saturday venue rental rates plus a $2,500 holiday fee.",
-  rentalIncludesPdf:
-    "The Poppy Estate provides you with an exclusive, 12-hour venue rental + a 6-hour event time (12 PM - 12 AM, reception 6 PM - 12 AM), allowing access to reception tables + chairs, bridal + groom suites, + outdoor patio space. Every event includes an Event Manager. All holiday weekend dates (Friday - Sunday) incur Saturday venue rental rates plus a $2,500 holiday fee.",
-  barMinimumNote: "Added to meet the $3,500 bar minimum",
+  rentalIncludes: {
+    Wedding:
+      "An exclusive, 12-hour venue rental + a 6-hour event time (12 PM - 12 AM, reception 6 PM - 12 AM). All holiday weekend dates (Friday - Sunday) incur Saturday venue rental rates plus a $2,500 holiday fee.",
+    "Non-wedding":
+      "An exclusive, 3-hour venue rental with 30 minutes for setup + cleanup. All holiday weekend dates (Friday - Sunday) incur Saturday venue rental rates.",
+  } satisfies Record<EventType, string>,
+  rentalIncludesPdf: {
+    Wedding:
+      "The Poppy Estate provides you with an exclusive, 12-hour venue rental + a 6-hour event time (12 PM - 12 AM, reception 6 PM - 12 AM), allowing access to reception tables + chairs, bridal + groom suites, + outdoor patio space. Every event includes an Event Manager. All holiday weekend dates (Friday - Sunday) incur Saturday venue rental rates plus a $2,500 holiday fee.",
+    "Non-wedding":
+      "The Poppy Estate provides you with an exclusive, 3-hour venue rental with 30 minutes for setup + cleanup. Every event includes an Event Manager. All holiday weekend dates (Friday - Sunday) incur Saturday venue rental rates.",
+  } satisfies Record<EventType, string>,
   cateringPdf: "Quoted separately by our caterer",
   terms: "This quote is an estimate only. Pricing is subject to date availability and a signed contract.",
 };

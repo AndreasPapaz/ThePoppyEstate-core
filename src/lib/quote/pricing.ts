@@ -5,14 +5,17 @@
  */
 import {
   ALCOHOL_TAX_PERCENT,
-  BAR_MINIMUM,
   BAR_MINIMUM_EXEMPT,
+  barMinimums,
   barPackages,
   dayKindLabels,
   eventTypes,
+  EXTRA_HOUR_RATE,
   HOLIDAY_FEE,
+  isWedding,
+  MAX_EXTRA_HOURS,
   MAX_GUESTS,
-  quoteCopy,
+  nonWeddingRentalRates,
   seasons,
   venueAddOns,
   venueRentalRates,
@@ -31,8 +34,12 @@ export type QuoteEvent = {
 };
 
 export type QuoteSelections = {
+  /** Weddings only. */
   ceremony: boolean;
+  /** Weddings only. */
   earlyAccess: boolean;
+  /** Non-wedding events only: hours beyond the 3-hour rental, 0–MAX_EXTRA_HOURS. */
+  extraHours: number;
   /** null until the visitor picks one; a saved quote requires one ("No bar" counts). */
   barPackage: BarPackageId | null;
 };
@@ -40,6 +47,7 @@ export type QuoteSelections = {
 export const emptySelections: QuoteSelections = {
   ceremony: false,
   earlyAccess: false,
+  extraHours: 0,
   barPackage: null,
 };
 
@@ -57,6 +65,7 @@ export type LineItem = {
 };
 
 export type VenueRental = {
+  /** Only weddings are priced by season. */
   season: Season;
   dayKind: DayKind;
   /** The rate actually charged: Saturday on a holiday weekend. */
@@ -91,14 +100,23 @@ export function dayKindOf(date: IsoDate): DayKind {
   return DAY_KINDS[weekdayOf(date)];
 }
 
-/** Venue rental by season and day of week; a holiday weekend's Fri–Sun use the Saturday rate. */
-export function venueRentalFor(date: IsoDate): VenueRental {
+/**
+ * Venue rental by event type and day of week (and season, for weddings);
+ * a holiday weekend's Fri–Sun use the Saturday rate.
+ */
+export function venueRentalFor(date: IsoDate, eventType: EventType): VenueRental {
   if (toDayNumber(date) === null) throw new Error(`Invalid event date: ${date}`);
   const season = seasonOf(date);
   const dayKind = dayKindOf(date);
   const holiday = dayKind === "weekday" ? null : (holidayWeekendOf(date)?.name ?? null);
   const rateDay: DayKind = holiday ? "saturday" : dayKind;
-  return { season, dayKind, rateDay, holiday, amount: venueRentalRates[season][rateDay] };
+  const amount = isWedding(eventType) ? venueRentalRates[season][rateDay] : nonWeddingRentalRates[rateDay];
+  return { season, dayKind, rateDay, holiday, amount };
+}
+
+/** A whole number of extra hours within 0–MAX_EXTRA_HOURS; anything else counts as 0. */
+export function clampExtraHours(hours: number): number {
+  return Number.isInteger(hours) && hours >= 0 && hours <= MAX_EXTRA_HOURS ? hours : 0;
 }
 
 export function barPackageById(id: BarPackageId) {
@@ -122,6 +140,11 @@ export function validateSelections(selections: QuoteSelections): string[] {
   return selections.barPackage === null ? ["Choose a bar package."] : [];
 }
 
+/** "Added to meet the $3,500 bar minimum". */
+export function barMinimumNote(eventType: EventType): string {
+  return `Added to meet the ${formatMoney(barMinimums[eventType])} bar minimum`;
+}
+
 /** Whole-dollar tax, rounded half up. */
 function alcoholTaxOn(amount: number): number {
   return Math.floor((amount * ALCOHOL_TAX_PERCENT + 50) / 100);
@@ -129,7 +152,8 @@ function alcoholTaxOn(amount: number): number {
 
 export function priceQuote(event: QuoteEvent, selections: QuoteSelections): Quote {
   const guests = event.guestCount;
-  const rental = venueRentalFor(event.eventDate);
+  const wedding = isWedding(event.eventType);
+  const rental = venueRentalFor(event.eventDate, event.eventType);
   const lineItems: LineItem[] = [];
   const notes: string[] = [];
 
@@ -140,11 +164,11 @@ export function priceQuote(event: QuoteEvent, selections: QuoteSelections): Quot
     id: "venue-rental",
     section: "venue",
     label: "Venue rental",
-    detail: `${rentalDayLabel}, ${seasons[rental.season].label.toLowerCase()}`,
+    detail: wedding ? `${rentalDayLabel}, ${seasons[rental.season].label.toLowerCase()}` : `${rentalDayLabel}, 3 hours`,
     amount: rental.amount,
     taxable: false,
   });
-  if (rental.holiday) {
+  if (rental.holiday && wedding) {
     lineItems.push({
       id: "holiday-fee",
       section: "venue",
@@ -154,11 +178,27 @@ export function priceQuote(event: QuoteEvent, selections: QuoteSelections): Quot
       taxable: false,
     });
     notes.push(`${rental.holiday} weekend dates are priced at the Saturday rate, plus a ${formatMoney(HOLIDAY_FEE)} holiday fee.`);
+  } else if (rental.holiday) {
+    notes.push(`${rental.holiday} weekend dates are priced at the Saturday rate.`);
   }
 
-  for (const addOn of venueAddOns) {
-    if (selections[addOn.id]) {
-      lineItems.push({ id: addOn.id, section: "venue", label: addOn.label, amount: addOn.price, taxable: false });
+  if (wedding) {
+    for (const addOn of venueAddOns) {
+      if (selections[addOn.id]) {
+        lineItems.push({ id: addOn.id, section: "venue", label: addOn.label, amount: addOn.price, taxable: false });
+      }
+    }
+  } else {
+    const hours = clampExtraHours(selections.extraHours);
+    if (hours > 0) {
+      lineItems.push({
+        id: "extra-hours",
+        section: "venue",
+        label: "Extra hours",
+        detail: `${formatMoney(EXTRA_HOUR_RATE)} × ${hours} ${hours === 1 ? "hour" : "hours"}`,
+        amount: EXTRA_HOUR_RATE * hours,
+        taxable: false,
+      });
     }
   }
 
@@ -174,13 +214,14 @@ export function priceQuote(event: QuoteEvent, selections: QuoteSelections): Quot
       amount: packageAmount,
       taxable: pkg.alcoholic,
     });
-    if (!BAR_MINIMUM_EXEMPT.includes(pkg.id) && packageAmount < BAR_MINIMUM) {
-      barMinimumAdjustment = BAR_MINIMUM - packageAmount;
+    const minimum = barMinimums[event.eventType];
+    if (!BAR_MINIMUM_EXEMPT.includes(pkg.id) && packageAmount < minimum) {
+      barMinimumAdjustment = minimum - packageAmount;
       lineItems.push({
         id: "bar-minimum",
         section: "bar",
         label: "Bar minimum adjustment",
-        detail: quoteCopy.barMinimumNote,
+        detail: barMinimumNote(event.eventType),
         amount: barMinimumAdjustment,
         taxable: pkg.alcoholic,
         emphasis: true,

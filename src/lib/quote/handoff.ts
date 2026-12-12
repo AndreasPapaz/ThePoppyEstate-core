@@ -9,7 +9,7 @@
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { eventTypes } from "@/content/pricing";
+import { eventTypes, LEGACY_EVENT_TYPES } from "@/content/pricing";
 
 export const HANDOFF_TTL_MS = 24 * 60 * 60 * 1000;
 /** Secrets shorter than this are treated as not configured. */
@@ -22,7 +22,8 @@ const handoffSchema = z.object({
   fianceLastName: z.string().max(50).optional(),
   email: z.string().email().max(254),
   phone: z.string().min(1).max(40),
-  eventType: z.enum(eventTypes),
+  /** Links issued before the Wedding / Non-wedding split may carry an old type. */
+  eventType: z.preprocess((v) => (typeof v === "string" && LEGACY_EVENT_TYPES.includes(v) ? "Non-wedding" : v), z.enum(eventTypes)),
   eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   guestCount: z.number().int().min(1).max(1000),
   /** Issued at, ms since epoch. */

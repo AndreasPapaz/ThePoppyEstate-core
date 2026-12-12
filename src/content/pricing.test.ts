@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   ALCOHOL_TAX_PERCENT,
-  BAR_MINIMUM,
+  barMinimums,
   BAR_MINIMUM_EXEMPT,
   barPackages,
   eventTypes,
+  EXTRA_HOUR_RATE,
+  nonWeddingRentalRates,
   includedAmenities,
   QUOTE_VALID_DAYS,
   seasons,
@@ -43,8 +45,8 @@ describe("rate card", () => {
     ]);
   });
 
-  it("has a $3,500 bar minimum that No bar is exempt from", () => {
-    expect(BAR_MINIMUM).toBe(3500);
+  it("has a $3,500 wedding / $1,500 non-wedding bar minimum that No bar is exempt from", () => {
+    expect(barMinimums).toEqual({ Wedding: 3500, "Non-wedding": 1500 });
     expect(BAR_MINIMUM_EXEMPT).toEqual(["no-bar"]);
   });
 
@@ -53,8 +55,13 @@ describe("rate card", () => {
     expect(QUOTE_VALID_DAYS).toBe(7);
   });
 
-  it("lists the five event types", () => {
-    expect(eventTypes).toEqual(["Wedding", "Shower", "Corporate", "Celebration", "Other"]);
+  it("lists the two event types", () => {
+    expect(eventTypes).toEqual(["Wedding", "Non-wedding"]);
+  });
+
+  it("matches the non-wedding rate sheet", () => {
+    expect(nonWeddingRentalRates).toEqual({ weekday: 2500, sunday: 2500, friday: 3500, saturday: 3500 });
+    expect(EXTRA_HOUR_RATE).toBe(275);
   });
 
   it("lists what's included", () => {

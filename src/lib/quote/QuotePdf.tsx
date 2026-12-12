@@ -4,7 +4,7 @@
  */
 import path from "node:path";
 import { Document, Font, Image, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
-import { BAR_MINIMUM, quoteCopy, venueAddOns } from "@/content/pricing";
+import { barMinimums, isWedding, quoteCopy, venueAddOns } from "@/content/pricing";
 import { formatLongDate, type IsoDate } from "./dates";
 import type { HandoffDetails } from "./handoff";
 import { formatMoney, type LineItem, type Quote, type QuoteEvent } from "./pricing";
@@ -140,7 +140,7 @@ export function QuotePdf({ quote, event, details, quoteNumber, issuedOn, validTh
         <View style={styles.rule} />
         <Text style={styles.heading}>{quoteHeading(event)}</Text>
         <View style={styles.rule} />
-        <Text style={styles.intro}>{quoteCopy.rentalIncludesPdf}</Text>
+        <Text style={styles.intro}>{quoteCopy.rentalIncludesPdf[event.eventType]}</Text>
 
         <View style={styles.meta}>
           <View>
@@ -160,13 +160,15 @@ export function QuotePdf({ quote, event, details, quoteNumber, issuedOn, validTh
         <Section title="VENUE RENTAL">
           {itemLine(byId.get("venue-rental")!)}
           {byId.has("holiday-fee") && itemLine(byId.get("holiday-fee")!)}
-          {venueAddOns.map((addOn) => {
-            const item = byId.get(addOn.id);
-            return item ? itemLine(item) : <Placeholder key={addOn.id} label={addOn.label} value="Not added" />;
-          })}
+          {isWedding(event.eventType)
+            ? venueAddOns.map((addOn) => {
+                const item = byId.get(addOn.id);
+                return item ? itemLine(item) : <Placeholder key={addOn.id} label={addOn.label} value="Not added" />;
+              })
+            : byId.has("extra-hours") && itemLine(byId.get("extra-hours")!)}
         </Section>
 
-        <Section title="BEVERAGE PACKAGE" footnotes={[`${formatMoney(BAR_MINIMUM)} minimum, unless no bar`]}>
+        <Section title="BEVERAGE PACKAGE" footnotes={[`${formatMoney(barMinimums[event.eventType])} minimum, unless no bar`]}>
           {barLines.map(itemLine)}
         </Section>
 

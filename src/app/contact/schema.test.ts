@@ -71,11 +71,11 @@ describe("inquirySchema eventType", () => {
     expect(r.error?.flatten().fieldErrors.eventType?.[0]).toBe("Please select the type of event.");
   });
 
-  it.each(["Wedding", "Shower", "Corporate", "Celebration", "Other"])("accepts %s", (eventType) => {
+  it.each(["Wedding", "Non-wedding"])("accepts %s", (eventType) => {
     expect(inquirySchema.parse({ ...valid, eventType }).eventType).toBe(eventType);
   });
 
-  it.each(["Gala", "", "wedding"])("rejects %j", (eventType) => {
+  it.each(["Gala", "", "wedding", "Shower", "Corporate"])("rejects %j", (eventType) => {
     const r = inquirySchema.safeParse({ ...valid, eventType });
     expect(r.success).toBe(false);
     expect(r.error?.flatten().fieldErrors.eventType?.[0]).toBe("Please select the type of event.");
