@@ -144,11 +144,6 @@ describe("saveQuote", () => {
     expect(mail.sent).toHaveLength(0);
   });
 
-  it("accepts No bar", async () => {
-    await saveQuote(idle, request({ barPackage: "no-bar", ceremony: "" }));
-    expect(mail.sent[0].subject).toContain("$8,250");
-  }, 30_000);
-
   it("shows success to a bot but sends nothing", async () => {
     expect(await saveQuote(idle, request({ [HONEYPOT_FIELD]: "http://spam.example" }))).toEqual({ status: "success" });
     expect(await saveQuote(idle, request({ formRenderedAt: String(Date.now() - 500) }))).toEqual({ status: "success" });

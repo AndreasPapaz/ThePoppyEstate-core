@@ -49,9 +49,9 @@ describe("venue rental", () => {
 });
 
 describe("validation", () => {
-  it("requires a bar package (No bar counts)", () => {
+  it("requires a bar package", () => {
     expect(validateSelections(emptySelections)).toEqual(["Choose a bar package."]);
-    expect(validateSelections(select({ barPackage: "no-bar" }))).toEqual([]);
+    expect(validateSelections(select({ barPackage: "non-alcoholic" }))).toEqual([]);
   });
 
   it("checks the event details", () => {
@@ -118,14 +118,6 @@ describe("priceQuote", () => {
     expect(line(priceQuote(wedding(150), select({ barPackage: "beer-wine-liquor" })), "bar-minimum")).toBeUndefined();
     // $39 × 90 = $3,510.
     expect(line(priceQuote(wedding(90), select({ barPackage: "beer-wine-liquor" })), "bar-minimum")).toBeUndefined();
-  });
-
-  it("charges nothing for No bar, with no minimum", () => {
-    const quote = priceQuote(wedding(150), select({ barPackage: "no-bar" }));
-    expect(line(quote, "no-bar")).toMatchObject({ label: "No bar", amount: 0 });
-    expect(line(quote, "bar-minimum")).toBeUndefined();
-    expect(quote.alcoholTax).toBe(0);
-    expect(quote.total).toBe(8250);
   });
 
   it("never taxes venue charges", () => {

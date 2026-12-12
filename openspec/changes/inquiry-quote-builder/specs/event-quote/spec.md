@@ -100,18 +100,14 @@ The system SHALL offer Ceremony + Rehearsal at $1,500 on any day, and Early Acce
 - **THEN** $1,500 and $1,000 appear as separate lines and both are added to the subtotal
 
 ### Requirement: Bar package priced per guest
-The system SHALL require one bar choice: Non-alcoholic / BYOB $15 per guest, Beer + Wine $29 per guest, Beer, Wine + Liquor $39 per guest, or No bar at $0. No bar means no bartenders or bar service, including non-alcoholic drinks. The builder SHALL NOT offer bar add-ons, Your Own Beer, or a catering estimate.
+The system SHALL require one bar choice: Non-alcoholic / BYOB $15 per guest, Beer + Wine $29 per guest, or Beer, Wine + Liquor $39 per guest. The builder SHALL NOT offer bar add-ons, Your Own Beer, or a catering estimate.
 
 #### Scenario: Package total
 - **WHEN** 150 guests choose Beer, Wine + Liquor
 - **THEN** the bar package line is $39 × 150 = $5,850
 
-#### Scenario: No bar
-- **WHEN** the visitor chooses No bar for a Wedding on Saturday, June 12, 2027
-- **THEN** the bar line is $0, no minimum adjustment is added, and the Total is the venue charges alone ($8,250)
-
 ### Requirement: Bar minimum
-For every event type, the system SHALL raise any bar package other than No bar to at least $3,500. The difference SHALL appear as a separate "Bar minimum adjustment" line, shown in bold with the note "Added to meet the $3,500 bar minimum".
+For every event type, the system SHALL raise every bar package to at least $3,500. The difference SHALL appear as a separate "Bar minimum adjustment" line, shown in bold with the note "Added to meet the $3,500 bar minimum".
 
 #### Scenario: Non-alcoholic below minimum
 - **WHEN** 150 guests choose Non-alcoholic / BYOB ($2,250)
@@ -126,7 +122,7 @@ For every event type, the system SHALL raise any bar package other than No bar t
 - **THEN** no adjustment line appears
 
 ### Requirement: Alcohol tax
-The system SHALL charge alcohol tax at 10% of alcohol charges only: an alcohol package and its bar minimum adjustment. Non-alcoholic / BYOB and its adjustment, No bar, and venue charges SHALL NOT be taxed.
+The system SHALL charge alcohol tax at 10% of alcohol charges only: an alcohol package and its bar minimum adjustment. Non-alcoholic / BYOB and its adjustment, and venue charges SHALL NOT be taxed.
 
 #### Scenario: Alcohol package
 - **WHEN** bar charges are Beer, Wine + Liquor $5,850

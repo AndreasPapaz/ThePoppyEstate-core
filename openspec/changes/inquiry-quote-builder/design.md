@@ -23,7 +23,7 @@
 ## Decisions
 
 ### 1. Pricing as data + a pure engine
-- `src/content/pricing.ts` holds the rate card as typed data: the season month ranges, the rental table, the venue add-ons, the bar packages (including No bar at $0), the $3,500 bar minimum and the packages exempt from it (No bar), the tax rate, the 7-day validity, and the "What's included" amenities from the info packet.
+- `src/content/pricing.ts` holds the rate card as typed data: the season month ranges, the rental table, the venue add-ons, the bar packages, the $3,500 bar minimum, the tax rate, the 7-day validity, and the "What's included" amenities from the info packet.
 - `src/lib/quote/pricing.ts` exports `priceQuote(event, selections): Quote`. It returns line items (the minimum adjustment flagged for bold display), subtotal, alcohol tax, total, and notes such as a holiday-weekend rate. It is deterministic and has no I/O. Money is handled as integer whole dollars. Tax is rounded half-up to whole dollars (10% of a whole-dollar base is at most one decimal place).
 - `validateSelections` (a bar choice is required) and `validateEvent` (event type, a date today or later, 1–1000 guests) are separate from pricing. The server rejects invalid input; the UI shows the error and disables saving.
 - **Alternative considered:** pricing in Sanity. It is deferred because Sanity isn't wired up yet, and the data shape here is designed to move there later unchanged.
@@ -48,7 +48,7 @@
 
 ### 4. Quote builder UI
 - `src/components/QuoteBuilder.tsx` (client) replaces the form in `ContactView` as soon as an inquiry succeeds, opening with a short thank-you line, and scrolls itself into view below the fixed header. It receives the inquiry details and the token.
-- **Sections:** an editable summary line ("Wedding · Saturday, June 12, 2027 · 150 guests" with Edit); Venue (the auto-priced rental with a holiday-weekend note when it applies, plus checkboxes for Ceremony + Rehearsal and Early Access); Bar (a radio group of the three packages and No bar); a sticky Totals panel with the bold minimum adjustment; and "What's included with your rental", plus the planning-team highlight for weddings.
+- **Sections:** an editable summary line ("Wedding · Saturday, June 12, 2027 · 150 guests" with Edit); Venue (the auto-priced rental with a holiday-weekend note when it applies, plus checkboxes for Ceremony + Rehearsal and Early Access); Bar (a radio group of the three packages); a sticky Totals panel with the bold minimum adjustment; and "What's included with your rental", plus the planning-team highlight for weddings.
 - `priceQuote` runs on every change for live totals. Styling follows the sample quote and the site palette.
 - The **Email me this quote** button calls the Server Action `saveQuote(formData)` with the token, the selections, and the bot fields. It reuses `FormBotFields` with `formName="quote"`.
 

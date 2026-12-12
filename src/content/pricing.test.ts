@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   ALCOHOL_TAX_PERCENT,
   BAR_MINIMUM,
-  BAR_MINIMUM_EXEMPT,
   barPackages,
   eventTypes,
   includedAmenities,
@@ -34,18 +33,16 @@ describe("rate card", () => {
     ]);
   });
 
-  it("matches the bar packages, including No bar", () => {
+  it("matches the bar packages", () => {
     expect(barPackages.map((p) => [p.id, p.perGuest, p.alcoholic])).toEqual([
       ["non-alcoholic", 15, false],
       ["beer-wine", 29, true],
       ["beer-wine-liquor", 39, true],
-      ["no-bar", 0, false],
     ]);
   });
 
-  it("has a $3,500 bar minimum that No bar is exempt from", () => {
+  it("has a $3,500 bar minimum", () => {
     expect(BAR_MINIMUM).toBe(3500);
-    expect(BAR_MINIMUM_EXEMPT).toEqual(["no-bar"]);
   });
 
   it("matches tax and validity", () => {

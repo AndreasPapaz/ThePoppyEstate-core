@@ -46,7 +46,7 @@
 - [x] 7.1 Inquiry form: Event Name removed (first made optional, then dropped after review), YouTube option, Number of Guests as a numeric text field that ignores the scroll wheel; verified by schema tests and in the browser (scrolling over the field leaves 150 unchanged)
 - [x] 7.2 Go straight to the quote builder after a successful inquiry, with the thank-you line inside it and scroll offset for the fixed header; verified in the browser at 1280px and 375px
 - [x] 7.3 Editable event type, date, and guest count at the top of the builder, validated in the browser and on the server, with the venue email noting the original inquiry details when changed; verified by action tests and in the browser (Shower, Tuesday December 11, 2029, 40 guests → $9,600)
-- [x] 7.4 $3,500 bar minimum for every event type, bold "Added to meet the $3,500 bar minimum" adjustment, and a No bar ($0, no minimum) option; verified by pricing tests (150 guests Non-alcoholic → $1,250 adjustment) and in the browser and PDF
+- [x] 7.4 $3,500 bar minimum for every event type, bold "Added to meet the $3,500 bar minimum" adjustment; verified by pricing tests (150 guests Non-alcoholic → $1,250 adjustment) and in the browser and PDF
 - [x] 7.5 Remove bar add-ons, Your Own Beer, and the catering estimate from the rate card, engine, builder, PDF, and emails; verified by tests and in the browser
 - [x] 7.6 Show "What's included with your rental" (info packet page 7) and the planning-team highlight for weddings; verified in the browser
 - [x] 7.7 Update the change's proposal, specs, design, and tasks to match; verified with `openspec validate inquiry-quote-builder --strict`

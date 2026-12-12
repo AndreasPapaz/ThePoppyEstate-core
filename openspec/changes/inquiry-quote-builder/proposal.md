@@ -11,8 +11,8 @@ After someone submits an inquiry they get a one-line thank-you, and pricing wait
 - The quote builder prices from the published rate card (price guide, pages 9–10). Totals update live as options are chosen:
   - **Venue rental:** by season and day of week. Weekends around 14 holidays get the Saturday rate.
   - **Ceremony + Rehearsal:** $1,500. **Early access** (8 AM start): $1,000 flat.
-  - **Bar package**, priced per guest, or **No bar** at $0.
-  - **$3,500 bar minimum** for every event type, except No bar. The adjustment is shown in bold.
+  - **Bar package**, priced per guest.
+  - **$3,500 bar minimum** for every event type. The adjustment is shown in bold.
   - **10% alcohol tax** on alcohol charges.
 - The totals show Subtotal, Alcohol Tax, and Total. Catering isn't priced; the PDF has a Catering row saying it is quoted separately by the caterer.
 - The builder lists **what every rental includes** (from the info packet), to show the value of the rental.
@@ -21,7 +21,7 @@ After someone submits an inquiry they get a one-line thank-you, and pricing wait
 ## Capabilities
 
 ### New Capabilities
-- `event-quote`: Builds a priced, non-binding event estimate from the venue's rate card. Covers venue rental and holiday rules, venue add-ons, bar packages (including No bar), the bar minimum, alcohol tax, editable event details, and the "What's included" amenities. Also covers delivering a PDF quote by email to the couple and the venue.
+- `event-quote`: Builds a priced, non-binding event estimate from the venue's rate card. Covers venue rental and holiday rules, venue add-ons, bar packages, the bar minimum, alcohol tax, editable event details, and the "What's included" amenities. Also covers delivering a PDF quote by email to the couple and the venue.
 - `inquiry-form`: The public inquiry form: the fields it collects (including event type), how it validates them, who it notifies, and its hand-off to the quote builder after a successful submission.
 
 ### Modified Capabilities

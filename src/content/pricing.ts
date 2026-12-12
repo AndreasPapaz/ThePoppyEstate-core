@@ -1,6 +1,6 @@
 /**
  * The Poppy Estate rate card, from the Venue Pricing info packet (pages 9–10),
- * with the bar minimum and "No bar" option as set by the venue team.
+ * with the bar minimum as set by the venue team.
  *
  * To change a price: edit the numbers here, then run `npm test`. The tests in
  * pricing.test.ts pin these numbers, so update them too; a failing test is the
@@ -66,22 +66,11 @@ export const barPackages = [
     perGuest: 39,
     alcoholic: true,
   },
-  {
-    id: "no-bar",
-    label: "No bar",
-    description: "No bartenders or bar service, including non-alcoholic drinks.",
-    perGuest: 0,
-    alcoholic: false,
-  },
 ] as const;
 export type BarPackageId = (typeof barPackages)[number]["id"];
 
-/**
- * Every bar package is raised to at least this amount, for every event type.
- * "No bar" has no bar charges and no minimum.
- */
+/** Every bar package is raised to at least this amount, for every event type. */
 export const BAR_MINIMUM = 3500;
-export const BAR_MINIMUM_EXEMPT: readonly BarPackageId[] = ["no-bar"];
 
 /** Alcohol tax, as a whole-number percentage of alcohol charges. */
 export const ALCOHOL_TAX_PERCENT = 10;

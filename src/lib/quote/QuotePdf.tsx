@@ -165,7 +165,7 @@ export function QuotePdf({ quote, event, details, quoteNumber, issuedOn, validTh
           })}
         </Section>
 
-        <Section title="BEVERAGE PACKAGE" footnotes={[`${formatMoney(BAR_MINIMUM)} minimum, unless no bar`]}>
+        <Section title="BEVERAGE PACKAGE" footnotes={[`${formatMoney(BAR_MINIMUM)} minimum`]}>
           {barLines.map(itemLine)}
         </Section>
 

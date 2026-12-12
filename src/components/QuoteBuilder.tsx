@@ -207,7 +207,7 @@ export function QuoteBuilder({ token, details }: { token: string; details: Hando
           <fieldset>
             <legend className={sectionTitle}>Bar package</legend>
             <p className={sectionHint}>
-              Priced per guest, with a {formatMoney(BAR_MINIMUM)} minimum. Choosing no bar has no minimum.
+              Priced per guest, with a {formatMoney(BAR_MINIMUM)} minimum.
             </p>
             <div className="space-y-3">
               {barPackages.map((pkg) => (

@@ -81,7 +81,7 @@ it first.
 
 ## Instant quotes
 
-After someone submits the inquiry form (`/contact` or `/promo-inquire`), the form is replaced straight away by the quote builder, opening with a short thank-you line. It is pre-filled with the inquiry's event type, date and guest count, which the visitor can edit at the top. They pick venue add-ons and a bar package (or No bar), and totals update as they choose. Below the quote, "What's included with your rental" lists the amenities every rental comes with.
+After someone submits the inquiry form (`/contact` or `/promo-inquire`), the form is replaced straight away by the quote builder, opening with a short thank-you line. It is pre-filled with the inquiry's event type, date and guest count, which the visitor can edit at the top. They pick venue add-ons and a bar package, and totals update as they choose. Below the quote, "What's included with your rental" lists the amenities every rental comes with.
 
 **Email me this quote** reprices everything on the server, then emails a PDF quote to the visitor and to hello@ and rachel@thepoppyestate.com. The venue copy has reply-to set to the visitor. Quotes aren't stored anywhere: the emailed PDF is the record.
 
@@ -94,8 +94,8 @@ Set `QUOTE_SIGNING_SECRET` (32+ random characters, e.g. `openssl rand -base64 32
 All prices live in `src/content/pricing.ts`, which is taken from pages 9–10 of the Venue Pricing info packet:
 - venue rental by season and day
 - Ceremony + Rehearsal and Early Access
-- bar packages, including No bar
-- the $3,500 bar minimum (every event type except No bar)
+- bar packages
+- the $3,500 bar minimum (every event type)
 - the alcohol tax rate
 - how long a quote is valid
 - the "What's included" amenities and the wedding planning-team blurb
