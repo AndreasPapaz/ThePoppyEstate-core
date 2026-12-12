@@ -95,6 +95,31 @@ describe("saveQuote", () => {
     }
   }, 30_000);
 
+  it("sends the visitor's copy to a different address when they change it", async () => {
+    const state = await saveQuote(idle, request({ sendTo: " alex@example.com " }));
+    expect(state).toEqual({ status: "success", email: "alex@example.com" });
+    const [venue, guest] = mail.sent;
+    expect(venue.to).toEqual(["hello@thepoppyestate.com", "rachel@thepoppyestate.com"]);
+    expect(venue.replyTo).toBe("alex@example.com");
+    expect(venue.html).toContain("<strong>Email:</strong> sam@example.com");
+    expect(venue.html).toContain("<strong>Quote sent to:</strong> alex@example.com");
+    expect(guest.to).toBe("alex@example.com");
+  }, 30_000);
+
+  it("uses the inquiry's address when the send-to field is blank or unchanged", async () => {
+    await saveQuote(idle, request({ sendTo: "" }));
+    await saveQuote(idle, request({ sendTo: "Sam@Example.com" }));
+    expect(mail.sent[1].to).toBe("sam@example.com");
+    expect(mail.sent[0].html).not.toContain("Quote sent to");
+    expect(mail.sent[3].html).not.toContain("Quote sent to");
+  }, 30_000);
+
+  it("rejects an invalid send-to address without sending anything", async () => {
+    const state = await saveQuote(idle, request({ sendTo: "not-an-email" }));
+    expect(state).toEqual({ status: "error", message: "Enter a valid email address to send your quote to." });
+    expect(mail.sent).toHaveLength(0);
+  });
+
   it("quotes the event details as edited, and tells the venue what the inquiry said", async () => {
     await saveQuote(idle, request({ eventType: "Non-wedding", eventDate: "2029-12-11", guestCount: "40", ceremony: "", extraHours: "1", barPackage: "beer-wine" }));
     const [venue] = mail.sent;

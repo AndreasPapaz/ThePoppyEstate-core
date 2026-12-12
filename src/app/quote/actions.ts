@@ -1,6 +1,7 @@
 "use server";
 
 import { Resend } from "resend";
+import { z } from "zod";
 import { barPackages, type BarPackageId, type EventType } from "@/content/pricing";
 import { todayInVenueTimeZone } from "@/app/contact/schema";
 import { logBotSignal, readFormName, readHoneypotValue, readTimeTrap } from "@/lib/bot-protection";
@@ -20,6 +21,16 @@ export type SaveQuoteState =
 
 const TRY_AGAIN = "Something went wrong sending your quote. Please try again, or email us at hello@thepoppyestate.com.";
 const RESUBMIT = "Please submit the inquiry form again to build a new quote.";
+
+const sendToSchema = z.string().trim().email().max(254);
+
+/** Where the visitor asked for their copy; blank means the inquiry's address. */
+function readSendTo(formData: FormData, inquiryEmail: string): string | null {
+  const value = formData.get("sendTo");
+  if (typeof value !== "string" || value.trim() === "") return inquiryEmail;
+  const parsed = sendToSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
 
 /**
  * Reads only the visitor's event details and choices; any prices or totals in
@@ -79,6 +90,9 @@ export async function saveQuote(_prevState: SaveQuoteState, formData: FormData):
   }
   const { handoff } = verified;
 
+  const sentTo = readSendTo(formData, handoff.email);
+  if (!sentTo) return { status: "error", message: "Enter a valid email address to send your quote to." };
+
   const read = readQuoteRequest(formData);
   if (!read.ok) return { status: "error", message: read.message };
   const { event, selections } = read;
@@ -87,23 +101,23 @@ export async function saveQuote(_prevState: SaveQuoteState, formData: FormData):
   const { issuedOn, validThrough } = quoteDates();
 
   try {
-    const pdf = await renderQuotePdf({ quote, event, details: handoff, issuedOn, validThrough });
+    const pdf = await renderQuotePdf({ quote, event, details: { ...handoff, email: sentTo }, issuedOn, validThrough });
     const attachments = [{ filename: quotePdfFilename(event.eventDate), content: pdf }];
-    const emailData = { handoff, event, quote, validThrough };
+    const emailData = { handoff, event, quote, sentTo, validThrough };
     const resend = new Resend(process.env.RESEND_API_KEY);
 
     // Venue first, as with inquiries, so a lead is never lost if the second send fails.
     await sendEmail(resend, {
       from: FROM_EMAIL,
       to: VENUE_RECIPIENTS,
-      replyTo: handoff.email,
+      replyTo: sentTo,
       subject: venueQuoteSubject(emailData),
       html: venueQuoteHtml(emailData),
       attachments,
     });
     await sendEmail(resend, {
       from: FROM_EMAIL,
-      to: handoff.email,
+      to: sentTo,
       subject: "Your quote from The Poppy Estate",
       html: guestQuoteHtml(emailData),
       attachments,
@@ -113,5 +127,5 @@ export async function saveQuote(_prevState: SaveQuoteState, formData: FormData):
     return { status: "error", message: TRY_AGAIN };
   }
 
-  return { status: "success", email: handoff.email };
+  return { status: "success", email: sentTo };
 }
