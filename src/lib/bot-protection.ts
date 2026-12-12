@@ -1,4 +1,10 @@
-export const HONEYPOT_FIELD = "company_url";
+/**
+ * Hidden field only bots fill in. Its name and label must not look like anything browser
+ * autofill or password managers fill (company, website, name, email, phone, address…):
+ * Chrome ignores autocomplete="off", and a real visitor's autofilled company name here
+ * once made genuine inquiries look like spam.
+ */
+export const HONEYPOT_FIELD = "hp_reference_note";
 export const FORM_NAME_FIELD = "formName";
 export const RENDERED_AT_FIELD = "formRenderedAt";
 export const MIN_SUBMIT_MS = 3000;

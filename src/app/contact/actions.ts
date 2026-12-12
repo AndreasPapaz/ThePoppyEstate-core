@@ -9,6 +9,7 @@ import {
   VENUE_RECIPIENTS,
 } from "@/lib/email";
 import { getRequestContext } from "@/lib/request-context";
+import { readQuoteSecret, signHandoff, type HandoffDetails } from "@/lib/quote/handoff";
 import type { InquiryInput } from "./schema";
 import { inquirySchema } from "./schema";
 import {
@@ -21,7 +22,8 @@ import {
 export type InquiryFormState =
   | { status: "idle" }
   | { status: "error"; message?: string; fieldErrors?: Partial<Record<keyof InquiryInput, string>> }
-  | { status: "success" };
+  /** `quote` is present only for a real (non-bot) inquiry when quotes are configured. */
+  | { status: "success"; quote?: { token: string; details: HandoffDetails } };
 
 /** Only these forms show a Promo Code field; anything else sending one is ignored. */
 const PROMO_FORMS = new Set(["promo-inquire"]);
@@ -39,13 +41,18 @@ function formatFieldErrors(
   return formatted;
 }
 
+/** "Alex Chen", "Alex", or undefined when neither fiancé field was filled in. */
+function fianceFullName(data: InquiryInput): string | undefined {
+  return [data.fianceName, data.fianceLastName].filter(Boolean).join(" ") || undefined;
+}
+
 function venueNotificationHtml(data: InquiryInput): string {
   const rows: [string, string | undefined][] = [
     ["Name", `${data.firstName} ${data.lastName}`],
-    ["Fiancé Name", data.fianceName],
+    ["Fiancé Name", fianceFullName(data)],
     ["Email", data.email],
     ["Phone", data.phone],
-    ["Event Name", data.eventName],
+    ["Event Type", data.eventType],
     ["Event Date", formatEventDate(data.eventDate)],
     ["Number of Guests", data.guestCount],
     ["Promo Code", data.promoCode],
@@ -64,8 +71,8 @@ function guestConfirmationHtml(data: InquiryInput): string {
     <p>Hi ${data.firstName},</p>
     <p>Thank you for reaching out to The Poppy Estate. We've received your inquiry and will be in touch soon.</p>
     <p>Here's what you sent us:</p>
-    ${data.fianceName ? `<p><strong>Fiancé Name:</strong> ${data.fianceName}</p>` : ""}
-    <p><strong>Event Name:</strong> ${data.eventName || "—"}</p>
+    ${fianceFullName(data) ? `<p><strong>Fiancé Name:</strong> ${fianceFullName(data)}</p>` : ""}
+    <p><strong>Event Type:</strong> ${data.eventType}</p>
     <p><strong>Event Date:</strong> ${data.eventDate ? formatEventDate(data.eventDate) : "—"}</p>
     <p><strong>Number of Guests:</strong> ${data.guestCount || "—"}</p>
     ${data.promoCode ? `<p><strong>Promo Code:</strong> ${data.promoCode}</p>` : ""}
@@ -132,5 +139,32 @@ export async function submitInquiry(
     };
   }
 
-  return { status: "success" };
+  return { status: "success", quote: quoteHandoff(data) };
+}
+
+/** Signs the inquiry's details for the quote builder, or undefined when quotes aren't configured. */
+function quoteHandoff(data: InquiryInput): { token: string; details: HandoffDetails } | undefined {
+  const secret = readQuoteSecret();
+  if (!secret) {
+    console.warn("[quote] QUOTE_SIGNING_SECRET is missing or shorter than 32 characters, so no instant quote was offered.");
+    return undefined;
+  }
+  const details: HandoffDetails = {
+    firstName: data.firstName,
+    lastName: data.lastName,
+    fianceName: data.fianceName,
+    fianceLastName: data.fianceLastName,
+    email: data.email,
+    phone: data.phone,
+    eventType: data.eventType,
+    eventDate: data.eventDate,
+    guestCount: Number(data.guestCount),
+  };
+  try {
+    return { token: signHandoff(details, secret), details };
+  } catch (error) {
+    // The inquiry was still sent; just don't offer a quote.
+    console.error("Failed to sign quote hand-off:", error);
+    return undefined;
+  }
 }
