@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import Image from "next/image";
 import { Container } from "./Container";
 import { submitInquiry, type InquiryFormState } from "@/app/contact/actions";
@@ -69,6 +69,16 @@ export function ContactView({
   const fieldErrors = state.status === "error" ? state.fieldErrors : undefined;
   const quote = state.status === "success" ? state.quote : undefined;
 
+  // React resets a form after its `action` runs, which wiped every field whenever the
+  // inquiry failed (e.g. the email couldn't be sent) and left only a small error line.
+  // Submitting through onSubmit keeps what the visitor typed; `action` stays as the
+  // no-JavaScript fallback.
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => formAction(formData));
+  };
+
   return (
     <section className="py-16 lg:py-24">
       <Container className="max-w-3xl">
@@ -115,7 +125,7 @@ export function ContactView({
             </p>
           )
         ) : (
-          <form action={formAction} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <form action={formAction} onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <FormBotFields formName={formName} />
             <Field
               label="Your Name"
@@ -272,7 +282,10 @@ export function ContactView({
             )}
 
             {state.status === "error" && state.message && (
-              <p className="md:col-span-2 text-label-small font-dm-sans text-burgundy text-center">
+              <p
+                role="alert"
+                className="md:col-span-2 rounded-md border border-burgundy bg-pink/30 px-4 py-3 text-body-small font-dm-sans text-burgundy text-center"
+              >
                 {state.message}
               </p>
             )}
