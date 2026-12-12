@@ -11,6 +11,7 @@ import {
   HOLIDAY_FEE,
   includedAmenities,
   planningTeamHighlight,
+  poppySpecial,
   quoteCopy,
   seasons,
   venueAddOns,
@@ -81,8 +82,9 @@ export function QuoteBuilder({ token, details }: { token: string; details: Hando
           Thanks, {details.firstName}! We&apos;ve received your inquiry and sent a confirmation to {details.email}.
         </p>
         <h2 id="quote-heading" className="text-display-5 sm:text-display-4 font-seriff-condensed font-light text-burgundy mb-3">
-          Your instant quote
+          {quoteCopy.heading}
         </h2>
+        <p className="text-body-extra-small font-dm-sans text-ground max-w-2xl mx-auto mb-4">{quoteCopy.intro}</p>
         <p className="text-body-small font-seriff text-ground">
           {eventType} · {event ? formatWeekdayDate(event.eventDate) : "Choose a date"} · {Number.isFinite(draft.guestCount) ? draft.guestCount : "?"}{" "}
           guests
@@ -309,6 +311,19 @@ export function QuoteBuilder({ token, details }: { token: string; details: Hando
               </ul>
             </div>
           ))}
+        </div>
+        <div className="mt-10 text-center">
+          <h4 className="text-label-medium font-dm-sans font-semibold uppercase tracking-wide text-bark mb-3">{poppySpecial.heading}</h4>
+          <ul className="inline-flex flex-col items-start space-y-2 text-left">
+            {poppySpecial.items.map((item) => (
+              <li key={item} className="flex gap-2 text-body-extra-small font-dm-sans text-ground">
+                <span aria-hidden="true" className="text-burgundy">
+                  ✓
+                </span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
         </div>
         {eventType === "Wedding" && (
           <div className="mt-10 rounded-md bg-pink/30 px-6 py-5 text-center">

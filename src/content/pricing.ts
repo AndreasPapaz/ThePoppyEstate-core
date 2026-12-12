@@ -96,6 +96,9 @@ export const QUOTE_VALID_DAYS = 7;
 export const MAX_GUESTS = 1000;
 
 export const quoteCopy = {
+  heading: "Create a quote & make it yours",
+  intro:
+    "Mix, match, and customize with our instant quote tool. Explore different options, and submit as many quotes as you’d like. Ready to picture your perfect day? Book a tour today.",
   rentalIncludes:
     "An exclusive, 12-hour venue rental + a 6-hour event time (12 PM - 12 AM, reception 6 PM - 12 AM). All holiday weekend dates (Friday - Sunday) incur Saturday venue rental rates plus a $2,500 holiday fee.",
   rentalIncludesPdf:
@@ -110,11 +113,12 @@ export const includedAmenities: { heading: string; items: string[] }[] = [
   {
     heading: "With the venue",
     items: [
-      "Exclusive access to the entire 20,000 sq ft building on your big day",
-      "Private access to our custom bride + groom's suites",
+      "Exclusive access to over 30,000 sq. ft. of event space across three levels",
+      "Private access to our custom bride’s suite + our custom groom's suite",
       "Day-of Event Manager",
       "Handicap-accessible elevator + guest staircase",
       "1-hour rehearsal if your ceremony is on site",
+      "1-hour walk-through a month before your big day",
       "Complimentary coat check",
       "Restrooms on each floor",
       "Free parking and wifi",
@@ -138,6 +142,18 @@ export const includedAmenities: { heading: string; items: string[] }[] = [
     ],
   },
 ];
+
+/** "What makes The Poppy special" list shown under the included amenities. */
+export const poppySpecial: { heading: string; items: string[] } = {
+  heading: "What makes The Poppy special",
+  items: [
+    "A 1970s vintage shuttle bus to wow your guests",
+    "A full planning team managing all the details during your entire planning stage",
+    "A fully customizable event experience designed around your unique vision, style, and budget",
+    "Ability to extend your stay to extend the celebration",
+    "Vintage games for a little nostalgic fun",
+  ],
+};
 
 export const planningTeamHighlight = {
   heading: "Your built-in planning + coordination team",
