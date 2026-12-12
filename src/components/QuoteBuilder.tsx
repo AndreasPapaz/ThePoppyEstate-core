@@ -66,6 +66,8 @@ export function QuoteBuilder({
   const [eventDate, setEventDate] = useState(details.eventDate);
   const [guestText, setGuestText] = useState(String(details.guestCount));
   const [editing, setEditing] = useState(false);
+  const [sendTo, setSendTo] = useState(details.email);
+  const [editingSendTo, setEditingSendTo] = useState(false);
   const [selections, setSelections] = useState<QuoteSelections>(emptySelections);
   const [saveState, saveAction, saving] = useActionState(saveQuote, initialSaveState);
   // The server no longer accepts this estimator's hand-off: stop offering it on later visits.
@@ -321,10 +323,53 @@ export function QuoteBuilder({
             <p className="text-body-extra-small text-gray">Fix your event details above to see your estimate.</p>
           )}
 
+          {editingSendTo ? (
+            <div className="mt-6">
+              <label htmlFor="quote-sendTo" className={fieldLabel}>
+                Email my quote to
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="quote-sendTo"
+                  name="sendTo"
+                  type="email"
+                  required
+                  autoFocus
+                  autoComplete="email"
+                  maxLength={254}
+                  value={sendTo}
+                  onChange={(e) => setSendTo(e.target.value)}
+                  className={fieldInput}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!sendTo.trim()) setSendTo(details.email);
+                    setEditingSendTo(false);
+                  }}
+                  className="shrink-0 text-label-small font-dm-sans text-burgundy underline underline-offset-2 hover:text-pink cursor-pointer"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          ) : (
+            <p className="mt-6 text-body-extra-small font-dm-sans text-gray text-center break-words">
+              <input type="hidden" name="sendTo" value={sendTo} />
+              We&apos;ll email it to <span className="text-ground">{sendTo}</span>{" "}
+              <button
+                type="button"
+                onClick={() => setEditingSendTo(true)}
+                className="text-burgundy underline underline-offset-2 hover:text-pink cursor-pointer"
+              >
+                Edit
+              </button>
+            </p>
+          )}
           <button
             type="submit"
             disabled={saving || !selections.barPackage || !quote}
-            className="mt-6 w-full text-label-medium text-white bg-burgundy hover:bg-pink hover:text-burgundy rounded-full px-6 py-3 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="mt-4 w-full text-label-medium text-white bg-burgundy hover:bg-pink hover:text-burgundy rounded-full px-6 py-3 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {saving ? "Sending…" : saveState.status === "success" ? "Email me an updated quote" : "Email me this quote"}
           </button>

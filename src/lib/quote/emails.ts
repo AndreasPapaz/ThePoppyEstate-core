@@ -10,6 +10,8 @@ export type QuoteEmailData = {
   /** The event as quoted (the visitor may have changed it in the quote builder). */
   event: QuoteEvent;
   quote: Quote;
+  /** Where the visitor's copy went: the inquiry's address unless they changed it. */
+  sentTo: string;
   validThrough: IsoDate;
 };
 
@@ -25,7 +27,7 @@ export function venueQuoteSubject({ handoff, event, quote }: QuoteEmailData): st
   return `New quote from ${fullName(handoff.firstName, handoff.lastName)}: ${event.eventType}, ${formatLongDate(event.eventDate)}, ${formatMoney(quote.total)}`;
 }
 
-export function venueQuoteHtml({ handoff, event, quote, validThrough }: QuoteEmailData): string {
+export function venueQuoteHtml({ handoff, event, quote, sentTo, validThrough }: QuoteEmailData): string {
   const fiance = handoff.fianceName || handoff.fianceLastName ? fullName(handoff.fianceName ?? "", handoff.fianceLastName) : undefined;
   const changed =
     event.eventType !== handoff.eventType || event.eventDate !== handoff.eventDate || event.guestCount !== handoff.guestCount;
@@ -33,6 +35,7 @@ export function venueQuoteHtml({ handoff, event, quote, validThrough }: QuoteEma
     ["Name", fullName(handoff.firstName, handoff.lastName)],
     ["Fiancé Name", fiance],
     ["Email", handoff.email],
+    ["Quote sent to", sentTo.toLowerCase() !== handoff.email.toLowerCase() ? sentTo : undefined],
     ["Phone", handoff.phone],
     ["Event Type", event.eventType],
     ["Event Date", formatLongDate(event.eventDate)],
