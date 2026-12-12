@@ -31,8 +31,15 @@ export async function POST(request: Request): Promise<Response> {
   const booking = parseTourBooking(body);
   if (!booking) return new Response(null, { status: 204 });
 
-  const tourEventType = process.env.CALENDLY_TOUR_EVENT_TYPE_URI;
+  const tourEventType = process.env.CALENDLY_TOUR_EVENT_TYPE_URI?.trim();
+  if (tourEventType && !tourEventType.startsWith("https://api.calendly.com/event_types/")) {
+    // A booking-page link (calendly.com/…) never matches, so every booking would be skipped.
+    console.error(
+      `Calendly webhook: CALENDLY_TOUR_EVENT_TYPE_URI must be an API URI like https://api.calendly.com/event_types/<uuid>, not "${tourEventType}". See the README.`,
+    );
+  }
   if (tourEventType && booking.eventTypeUri !== tourEventType) {
+    console.info(`Calendly webhook: skipped, event type ${booking.eventTypeUri} is not the tour (${tourEventType})`);
     return new Response(null, { status: 204 });
   }
 
@@ -58,6 +65,8 @@ export async function POST(request: Request): Promise<Response> {
     // A 5xx makes Calendly retry later.
     return new Response("Email failed", { status: 502 });
   }
+
+  console.info(`Calendly webhook: sent itinerary email for ${booking.inviteeUri}: ${link}`);
 
   return new Response(null, { status: 204 });
 }
