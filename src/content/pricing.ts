@@ -28,11 +28,14 @@ export const dayKindLabels: Record<DayKind, string> = {
   sunday: "Sunday",
 };
 
-/** 12-hour venue rental + 6-hour event time. Holiday weekends (Fri–Sun) use the Saturday rate. */
+/** 12-hour venue rental + 6-hour event time. Holiday weekends (Fri–Sun) use the Saturday rate plus HOLIDAY_FEE. */
 export const venueRentalRates: Record<Season, Record<DayKind, number>> = {
   off: { weekday: 5750, friday: 6500, saturday: 7250, sunday: 6000 },
   busy: { weekday: 6000, friday: 7000, saturday: 8250, sunday: 6750 },
 };
+
+/** Flat fee added to every holiday weekend date (Fri–Sun), on top of the Saturday rate. */
+export const HOLIDAY_FEE = 2500;
 
 export const venueAddOns = [
   {
@@ -94,9 +97,9 @@ export const MAX_GUESTS = 1000;
 
 export const quoteCopy = {
   rentalIncludes:
-    "An exclusive, 12-hour venue rental + a 6-hour event time (12 PM - 12 AM, reception 6 PM - 12 AM). All holiday weekend dates (Friday - Sunday) incur Saturday venue rental rates.",
+    "An exclusive, 12-hour venue rental + a 6-hour event time (12 PM - 12 AM, reception 6 PM - 12 AM). All holiday weekend dates (Friday - Sunday) incur Saturday venue rental rates plus a $2,500 holiday fee.",
   rentalIncludesPdf:
-    "The Poppy Estate provides you with an exclusive, 12-hour venue rental + a 6-hour event time (12 PM - 12 AM, reception 6 PM - 12 AM), allowing access to reception tables + chairs, bridal + groom suites, + outdoor patio space. Every event includes an Event Manager. All holiday weekend dates (Friday - Sunday) incur Saturday venue rental rates.",
+    "The Poppy Estate provides you with an exclusive, 12-hour venue rental + a 6-hour event time (12 PM - 12 AM, reception 6 PM - 12 AM), allowing access to reception tables + chairs, bridal + groom suites, + outdoor patio space. Every event includes an Event Manager. All holiday weekend dates (Friday - Sunday) incur Saturday venue rental rates plus a $2,500 holiday fee.",
   barMinimumNote: "Added to meet the $3,500 bar minimum",
   cateringPdf: "Quoted separately by our caterer",
   terms: "This quote is an estimate only. Pricing is subject to date availability and a signed contract.",

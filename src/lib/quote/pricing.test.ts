@@ -128,6 +128,20 @@ describe("priceQuote", () => {
     expect(quote.total).toBe(8250);
   });
 
+  it("adds a $2,500 untaxed holiday fee on a holiday weekend, on top of the Saturday rate", () => {
+    const quote = priceQuote({ eventType: "Wedding", eventDate: "2027-05-30", guestCount: 150 }, select({ barPackage: "no-bar" }));
+    expect(line(quote, "venue-rental")?.amount).toBe(8250);
+    expect(line(quote, "holiday-fee")).toMatchObject({ section: "venue", label: "Holiday fee", amount: 2500, taxable: false });
+    expect(quote.subtotal).toBe(10750);
+    expect(quote.alcoholTax).toBe(0);
+  });
+
+  it("adds no holiday fee off a holiday weekend, or on a weekday holiday itself", () => {
+    expect(line(priceQuote(wedding(150), select({ barPackage: "no-bar" })), "holiday-fee")).toBeUndefined();
+    const memorialDay = priceQuote({ eventType: "Wedding", eventDate: "2027-05-31", guestCount: 150 }, select({ barPackage: "no-bar" }));
+    expect(line(memorialDay, "holiday-fee")).toBeUndefined();
+  });
+
   it("never taxes venue charges", () => {
     expect(priceQuote(wedding(150), select({ ceremony: true, earlyAccess: true })).alcoholTax).toBe(0);
   });

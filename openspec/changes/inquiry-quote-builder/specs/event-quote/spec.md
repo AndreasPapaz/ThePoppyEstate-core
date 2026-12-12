@@ -54,16 +54,16 @@ The system SHALL price venue rental from the event date's season and day of week
 - **WHEN** the event dates are Wednesday, March 31, 2027 and Thursday, April 1, 2027
 - **THEN** venue rental is $5,750 and $6,000 respectively
 
-### Requirement: Holiday weekends are priced at the Saturday rate
-The system SHALL price any Friday, Saturday, or Sunday in a holiday weekend at that season's Saturday rate. Holiday weekends are defined in the next requirement.
+### Requirement: Holiday weekends are priced at the Saturday rate plus a holiday fee
+The system SHALL price any Friday, Saturday, or Sunday in a holiday weekend at that season's Saturday rate, and SHALL add a separate, untaxed Holiday fee line of $2,500. Holiday weekends are defined in the next requirement.
 
 #### Scenario: Memorial Day weekend
 - **WHEN** the event date is Sunday, May 30, 2027 (Memorial Day is Monday, May 31)
-- **THEN** venue rental is $8,250 instead of $6,750
+- **THEN** venue rental is $8,250 instead of $6,750, and a $2,500 Holiday fee line is added
 
 #### Scenario: Weekday holiday itself
 - **WHEN** the event date is Monday, May 31, 2027 (Memorial Day)
-- **THEN** venue rental is the weekday rate, $6,000
+- **THEN** venue rental is the weekday rate, $6,000, with no Holiday fee
 
 ### Requirement: Holiday weekend calendar
 The system SHALL compute holiday weekends for any year from these 14 holidays: New Year's Day, MLK Day, Presidents Day, Easter, Mother's Day, Memorial Day, Juneteenth, Independence Day, Labor Day, Columbus/Indigenous Peoples' Day, Halloween, Veterans Day, Thanksgiving, Christmas.

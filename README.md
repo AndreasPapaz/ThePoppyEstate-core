@@ -102,7 +102,7 @@ All prices live in `src/content/pricing.ts`, which is taken from pages 9–10 of
 
 To change a price, edit that file. Then update the matching number in `src/content/pricing.test.ts` and run `npm test`. The test pins every published number, so a price can't change by accident.
 
-The pricing rules themselves are in `src/lib/quote/pricing.ts`; holiday weekends are in `src/lib/quote/holidays.ts`. Every Friday–Sunday around 14 holidays is charged the Saturday rate. Their dates are computed for every year, so nothing needs updating annually.
+The pricing rules themselves are in `src/lib/quote/pricing.ts`; holiday weekends are in `src/lib/quote/holidays.ts`. Every Friday–Sunday around 14 holidays is charged the Saturday rate plus a $2,500 holiday fee (`HOLIDAY_FEE` in `src/content/pricing.ts`). Their dates are computed for every year, so nothing needs updating annually.
 
 The PDF layout is `src/lib/quote/QuotePdf.tsx`; its fonts and logo are in `src/lib/quote/assets/`. Wording such as the terms line, the bar minimum note and the catering line is in `quoteCopy` in `src/content/pricing.ts`.
 

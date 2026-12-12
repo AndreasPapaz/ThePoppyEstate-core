@@ -8,6 +8,7 @@ import {
   barPackages,
   dayKindLabels,
   eventTypes,
+  HOLIDAY_FEE,
   includedAmenities,
   planningTeamHighlight,
   quoteCopy,
@@ -177,7 +178,7 @@ export function QuoteBuilder({ token, details }: { token: string; details: Hando
                   </p>
                   {quote.venueRental.holiday && (
                     <p className="text-body-extra-small font-dm-sans text-burgundy mt-1">
-                      {quote.venueRental.holiday} weekend: Saturday rate applies
+                      {quote.venueRental.holiday} weekend: Saturday rate + {formatMoney(HOLIDAY_FEE)} holiday fee
                     </p>
                   )}
                 </div>

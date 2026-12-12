@@ -10,6 +10,7 @@ import {
   barPackages,
   dayKindLabels,
   eventTypes,
+  HOLIDAY_FEE,
   MAX_GUESTS,
   quoteCopy,
   seasons,
@@ -143,7 +144,17 @@ export function priceQuote(event: QuoteEvent, selections: QuoteSelections): Quot
     amount: rental.amount,
     taxable: false,
   });
-  if (rental.holiday) notes.push(`${rental.holiday} weekend dates are priced at the Saturday rate.`);
+  if (rental.holiday) {
+    lineItems.push({
+      id: "holiday-fee",
+      section: "venue",
+      label: "Holiday fee",
+      detail: `${rental.holiday} weekend`,
+      amount: HOLIDAY_FEE,
+      taxable: false,
+    });
+    notes.push(`${rental.holiday} weekend dates are priced at the Saturday rate, plus a ${formatMoney(HOLIDAY_FEE)} holiday fee.`);
+  }
 
   for (const addOn of venueAddOns) {
     if (selections[addOn.id]) {

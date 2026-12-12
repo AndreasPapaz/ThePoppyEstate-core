@@ -159,6 +159,7 @@ export function QuotePdf({ quote, event, details, quoteNumber, issuedOn, validTh
 
         <Section title="VENUE RENTAL">
           {itemLine(byId.get("venue-rental")!)}
+          {byId.has("holiday-fee") && itemLine(byId.get("holiday-fee")!)}
           {venueAddOns.map((addOn) => {
             const item = byId.get(addOn.id);
             return item ? itemLine(item) : <Placeholder key={addOn.id} label={addOn.label} value="Not added" />;
