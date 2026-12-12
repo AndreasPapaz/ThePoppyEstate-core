@@ -10,7 +10,6 @@ export type QuoteEmailData = {
   /** The event as quoted (the visitor may have changed it in the quote builder). */
   event: QuoteEvent;
   quote: Quote;
-  quoteNumber: string;
   validThrough: IsoDate;
 };
 
@@ -18,15 +17,15 @@ const fullName = (first: string, last?: string) => [first, last].filter(Boolean)
 const describeEvent = (e: Pick<QuoteEvent, "eventType" | "eventDate" | "guestCount">) =>
   `${e.eventType}, ${formatLongDate(e.eventDate)}, ${e.guestCount} guests`;
 
-export function quotePdfFilename(quoteNumber: string): string {
-  return `Poppy-Estate-Quote-${quoteNumber}.pdf`;
+export function quotePdfFilename(eventDate: IsoDate): string {
+  return `Poppy-Estate-Quote-${eventDate}.pdf`;
 }
 
-export function venueQuoteSubject({ handoff, event, quote, quoteNumber }: QuoteEmailData): string {
-  return `New quote ${quoteNumber} from ${fullName(handoff.firstName, handoff.lastName)}: ${event.eventType}, ${formatLongDate(event.eventDate)}, ${formatMoney(quote.total)}`;
+export function venueQuoteSubject({ handoff, event, quote }: QuoteEmailData): string {
+  return `New quote from ${fullName(handoff.firstName, handoff.lastName)}: ${event.eventType}, ${formatLongDate(event.eventDate)}, ${formatMoney(quote.total)}`;
 }
 
-export function venueQuoteHtml({ handoff, event, quote, quoteNumber, validThrough }: QuoteEmailData): string {
+export function venueQuoteHtml({ handoff, event, quote, validThrough }: QuoteEmailData): string {
   const fiance = handoff.fianceName || handoff.fianceLastName ? fullName(handoff.fianceName ?? "", handoff.fianceLastName) : undefined;
   const changed =
     event.eventType !== handoff.eventType || event.eventDate !== handoff.eventDate || event.guestCount !== handoff.guestCount;
@@ -39,7 +38,6 @@ export function venueQuoteHtml({ handoff, event, quote, quoteNumber, validThroug
     ["Event Date", formatLongDate(event.eventDate)],
     ["Number of Guests", String(event.guestCount)],
     ["Their inquiry said", changed ? describeEvent(handoff) : undefined],
-    ["Quote Number", quoteNumber],
     ["Total", formatMoney(quote.total)],
     ["Valid through", formatLongDate(validThrough)],
   ];
@@ -57,12 +55,11 @@ ${lines}
 <p>The PDF quote they received is attached.</p>`;
 }
 
-export function guestQuoteHtml({ handoff, event, quote, quoteNumber, validThrough }: QuoteEmailData): string {
+export function guestQuoteHtml({ handoff, event, quote, validThrough }: QuoteEmailData): string {
   return `
     <p>Hi ${escapeHtml(handoff.firstName)},</p>
     <p>Thank you for building a quote with The Poppy Estate. Your quote for ${escapeHtml(formatLongDate(event.eventDate))} is attached.</p>
-    <p><strong>Quote number:</strong> ${escapeHtml(quoteNumber)}<br />
-    <strong>Total:</strong> ${formatMoney(quote.total)}<br />
+    <p><strong>Total:</strong> ${formatMoney(quote.total)}<br />
     <strong>Valid through:</strong> ${escapeHtml(formatLongDate(validThrough))}</p>
     <p>This quote is an estimate, subject to date availability and a signed contract. Reply to this email or write to hello@thepoppyestate.com with any questions, or to book a tour.</p>
     <p>Talk soon,<br />The Poppy Estate</p>

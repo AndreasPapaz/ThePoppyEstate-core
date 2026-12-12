@@ -1,17 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateQuoteNumber, QUOTE_NUMBER_PATTERN, quoteDates } from "./quoteMeta";
-
-describe("quote number", () => {
-  it("encodes the event date and a random suffix", () => {
-    expect(generateQuoteNumber("2027-06-12", () => new Uint8Array([4, 15, 3, 10]))).toBe("PE-270612-4F3A");
-  });
-
-  it("always matches the quote number format", () => {
-    for (let i = 0; i < 200; i++) {
-      expect(generateQuoteNumber("2027-06-12")).toMatch(QUOTE_NUMBER_PATTERN);
-    }
-  });
-});
+import { quoteDates } from "./quoteMeta";
 
 describe("quote dates", () => {
   it("is valid for 7 days from the day it's issued", () => {

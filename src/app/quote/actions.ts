@@ -8,7 +8,7 @@ import { FROM_EMAIL, sendEmail, VENUE_RECIPIENTS } from "@/lib/email";
 import { guestQuoteHtml, quotePdfFilename, venueQuoteHtml, venueQuoteSubject } from "@/lib/quote/emails";
 import { readQuoteSecret, verifyHandoff } from "@/lib/quote/handoff";
 import { clampExtraHours, priceQuote, validateEvent, validateSelections, type QuoteEvent, type QuoteSelections } from "@/lib/quote/pricing";
-import { generateQuoteNumber, quoteDates } from "@/lib/quote/quoteMeta";
+import { quoteDates } from "@/lib/quote/quoteMeta";
 import { renderQuotePdf } from "@/lib/quote/QuotePdf";
 import { getRequestContext } from "@/lib/request-context";
 
@@ -84,13 +84,12 @@ export async function saveQuote(_prevState: SaveQuoteState, formData: FormData):
   const { event, selections } = read;
 
   const quote = priceQuote(event, selections);
-  const quoteNumber = generateQuoteNumber(event.eventDate);
   const { issuedOn, validThrough } = quoteDates();
 
   try {
-    const pdf = await renderQuotePdf({ quote, event, details: handoff, quoteNumber, issuedOn, validThrough });
-    const attachments = [{ filename: quotePdfFilename(quoteNumber), content: pdf }];
-    const emailData = { handoff, event, quote, quoteNumber, validThrough };
+    const pdf = await renderQuotePdf({ quote, event, details: handoff, issuedOn, validThrough });
+    const attachments = [{ filename: quotePdfFilename(event.eventDate), content: pdf }];
+    const emailData = { handoff, event, quote, validThrough };
     const resend = new Resend(process.env.RESEND_API_KEY);
 
     // Venue first, as with inquiries, so a lead is never lost if the second send fails.
@@ -105,7 +104,7 @@ export async function saveQuote(_prevState: SaveQuoteState, formData: FormData):
     await sendEmail(resend, {
       from: FROM_EMAIL,
       to: handoff.email,
-      subject: `Your quote from The Poppy Estate (${quoteNumber})`,
+      subject: "Your quote from The Poppy Estate",
       html: guestQuoteHtml(emailData),
       attachments,
     });

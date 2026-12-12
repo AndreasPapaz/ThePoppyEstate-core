@@ -64,7 +64,6 @@ export type QuotePdfData = {
   event: QuoteEvent;
   /** Contact details from the inquiry. */
   details: HandoffDetails;
-  quoteNumber: string;
   issuedOn: IsoDate;
   validThrough: IsoDate;
 };
@@ -125,7 +124,7 @@ const itemLine = (item: LineItem) => (
   <Line key={item.id} label={item.label} amount={formatMoney(item.amount)} detail={item.detail} bold={item.emphasis} />
 );
 
-export function QuotePdf({ quote, event, details, quoteNumber, issuedOn, validThrough }: QuotePdfData) {
+export function QuotePdf({ quote, event, details, issuedOn, validThrough }: QuotePdfData) {
   const byId = new Map(quote.lineItems.map((item) => [item.id, item]));
   const barLines = quote.lineItems.filter((i) => i.section === "bar");
   const names = [`${details.firstName} ${details.lastName}`, [details.fianceName, details.fianceLastName].filter(Boolean).join(" ")]
@@ -133,7 +132,7 @@ export function QuotePdf({ quote, event, details, quoteNumber, issuedOn, validTh
     .join(" & ");
 
   return (
-    <Document title={`The Poppy Estate quote ${quoteNumber}`} author="The Poppy Estate" creator="The Poppy Estate">
+    <Document title="The Poppy Estate quote" author="The Poppy Estate" creator="The Poppy Estate">
       <Page size="LETTER" style={styles.page}>
         {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image has no alt */}
         <Image src={path.join(ASSETS, "logo.png")} style={styles.logo} />
@@ -151,7 +150,6 @@ export function QuotePdf({ quote, event, details, quoteNumber, issuedOn, validTh
             </Text>
           </View>
           <View style={{ alignItems: "flex-end" }}>
-            <Text style={styles.metaLabel}>QUOTE {quoteNumber}</Text>
             <Text>Issued {formatLongDate(issuedOn)}</Text>
             <Text>Valid through {formatLongDate(validThrough)}</Text>
           </View>
@@ -170,10 +168,6 @@ export function QuotePdf({ quote, event, details, quoteNumber, issuedOn, validTh
 
         <Section title="BEVERAGE PACKAGE" footnotes={[`${formatMoney(barMinimums[event.eventType])} minimum`]}>
           {barLines.map(itemLine)}
-        </Section>
-
-        <Section title="CATERING">
-          <Placeholder label="On-site" value={quoteCopy.cateringPdf} />
         </Section>
 
         <Section title="TOTAL">

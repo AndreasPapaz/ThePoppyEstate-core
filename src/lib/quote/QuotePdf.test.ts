@@ -25,7 +25,6 @@ async function render(e: QuoteEvent, selections: QuoteSelections, out?: string) 
     quote: priceQuote(e, selections),
     event: e,
     details,
-    quoteNumber: "PE-270612-4F3A",
     issuedOn: "2026-12-11",
     validThrough: "2026-12-18",
   });

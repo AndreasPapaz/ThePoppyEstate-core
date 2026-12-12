@@ -77,18 +77,20 @@ describe("saveQuote", () => {
 
     expect(venue.to).toEqual(["hello@thepoppyestate.com", "rachel@thepoppyestate.com"]);
     expect(venue.replyTo).toBe("sam@example.com");
-    expect(venue.subject).toMatch(/^New quote PE-270612-[0-9A-Z]{4} from Sam Rivera: Wedding, June 12, 2027, \$16,185$/);
+    expect(venue.subject).toMatch(/^New quote from Sam Rivera: Wedding, June 12, 2027, \$16,185$/);
     for (const text of ["Sam Rivera", "Alex Chen", "sam@example.com", "(630) 555-0100", "Wedding", "June 12, 2027", "150", "$16,185"]) {
       expect(venue.html).toContain(text);
     }
     expect(venue.html).not.toContain("Their inquiry said");
 
     expect(guest.to).toBe("sam@example.com");
+    expect(guest.subject).toBe("Your quote from The Poppy Estate");
     expect(guest.html).toContain("$16,185");
+    for (const email of [venue, guest]) expect(email.html).not.toMatch(/PE-\d{6}|Quote number/i);
 
     for (const email of [venue, guest]) {
       expect(email.attachments).toHaveLength(1);
-      expect(email.attachments![0].filename).toMatch(/^Poppy-Estate-Quote-PE-270612-[0-9A-Z]{4}\.pdf$/);
+      expect(email.attachments![0].filename).toBe("Poppy-Estate-Quote-2027-06-12.pdf");
       expect(email.attachments![0].content.subarray(0, 5).toString()).toBe("%PDF-");
     }
   }, 30_000);
@@ -99,7 +101,7 @@ describe("saveQuote", () => {
     // Tue Dec 11, 2029 non-wedding weekday $2,500 + 1 extra hour $275 + Beer + Wine $1,160 + $340 minimum adjustment; tax $150.
     expect(venue.subject).toMatch(/: Non-wedding, December 11, 2029, \$4,425$/);
     expect(venue.html).toContain("<strong>Their inquiry said:</strong> Wedding, June 12, 2027, 150 guests");
-    expect(venue.attachments![0].filename).toMatch(/^Poppy-Estate-Quote-PE-291211-/);
+    expect(venue.attachments![0].filename).toBe("Poppy-Estate-Quote-2029-12-11.pdf");
   }, 30_000);
 
   it("ignores prices and totals sent from the browser", async () => {

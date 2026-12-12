@@ -124,7 +124,6 @@ export const quoteCopy = {
     "Non-wedding":
       "The Poppy Estate provides you with an exclusive, 3-hour venue rental with 30 minutes for setup + cleanup. Every event includes an Event Manager. All holiday weekend dates (Friday - Sunday) incur Saturday venue rental rates.",
   } satisfies Record<EventType, string>,
-  cateringPdf: "Quoted separately by our caterer",
   terms: "This quote is an estimate only. Pricing is subject to date availability and a signed contract.",
 };
 
