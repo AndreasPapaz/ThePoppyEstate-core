@@ -63,6 +63,7 @@
   --spacing-navigation-mobile: 146px;
   --spacing-hero: calc(100vh - 170px);
   --spacing-mobile-cta: 72px;
+  --spacing-promo: 36px;
 }
 
 @layer base {
@@ -80,12 +81,12 @@
 
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: var(--spacing-navigation-mobile);
+    scroll-padding-top: calc(var(--spacing-navigation-mobile) + var(--spacing-promo));
   }
 
   @media (min-width: 1024px) {
     html {
-      scroll-padding-top: var(--spacing-navigation);
+      scroll-padding-top: calc(var(--spacing-navigation) + var(--spacing-promo));
     }
   }
 }
@@ -108,5 +109,29 @@
     white-space: nowrap;
     border: 0;
     pointer-events: none;
+  }
+}
+
+/* Site-wide promotion strip: two identical tracks slide left by one track's width, looping seamlessly. */
+@keyframes promo-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.promo-marquee {
+  animation: promo-marquee 60s linear infinite;
+}
+
+.promo-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .promo-marquee {
+    animation: none;
   }
 }

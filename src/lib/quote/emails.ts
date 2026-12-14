@@ -1,6 +1,7 @@
 /** HTML for the two quote emails. Every user-supplied value is escaped here. */
 import { escapeHtml } from "@/lib/email";
 import { formatLongDate, type IsoDate } from "./dates";
+import { contactName } from "./contact";
 import type { Handoff } from "./handoff";
 import { formatMoney, type Quote, type QuoteEvent } from "./pricing";
 
@@ -24,7 +25,7 @@ export function quotePdfFilename(eventDate: IsoDate): string {
 }
 
 export function venueQuoteSubject({ handoff, event, quote }: QuoteEmailData): string {
-  return `New quote from ${fullName(handoff.firstName, handoff.lastName)}: ${event.eventType}, ${formatLongDate(event.eventDate)}, ${formatMoney(quote.total)}`;
+  return `New quote from ${contactName(handoff)}: ${event.eventType}, ${formatLongDate(event.eventDate)}, ${formatMoney(quote.total)}`;
 }
 
 export function venueQuoteHtml({ handoff, event, quote, sentTo, validThrough }: QuoteEmailData): string {
@@ -32,7 +33,8 @@ export function venueQuoteHtml({ handoff, event, quote, sentTo, validThrough }: 
   const changed =
     event.eventType !== handoff.eventType || event.eventDate !== handoff.eventDate || event.guestCount !== handoff.guestCount;
   const rows: [string, string | undefined][] = [
-    ["Name", fullName(handoff.firstName, handoff.lastName)],
+    ["Name", handoff.firstName ? fullName(handoff.firstName, handoff.lastName) : undefined],
+    ["Came from", handoff.source === "tour-guest" ? "Private quote link for guests who toured before the estimator" : undefined],
     ["Fiancé Name", fiance],
     ["Email", handoff.email],
     ["Quote sent to", sentTo.toLowerCase() !== handoff.email.toLowerCase() ? sentTo : undefined],
@@ -40,7 +42,7 @@ export function venueQuoteHtml({ handoff, event, quote, sentTo, validThrough }: 
     ["Event Type", event.eventType],
     ["Event Date", formatLongDate(event.eventDate)],
     ["Number of Guests", String(event.guestCount)],
-    ["Their inquiry said", changed ? describeEvent(handoff) : undefined],
+    [handoff.source === "tour-guest" ? "They first entered" : "Their inquiry said", changed ? describeEvent(handoff) : undefined],
     ["Total", formatMoney(quote.total)],
     ["Valid through", formatLongDate(validThrough)],
   ];
@@ -49,7 +51,7 @@ export function venueQuoteHtml({ handoff, event, quote, sentTo, validThrough }: 
     .map(([label, value]) => `<p><strong>${label}:</strong> ${escapeHtml(value!)}</p>`)
     .join("\n");
   const lines = quote.lineItems.map((item) => `<li>${escapeHtml(item.label)}: ${formatMoney(item.amount)}</li>`).join("\n");
-  return `<h2>New quote from ${escapeHtml(fullName(handoff.firstName, handoff.lastName))}</h2>
+  return `<h2>New quote from ${escapeHtml(contactName(handoff))}</h2>
 ${rowsHtml}
 <p><strong>Line items:</strong></p>
 <ul>
@@ -60,7 +62,7 @@ ${lines}
 
 export function guestQuoteHtml({ handoff, event, quote, validThrough }: QuoteEmailData): string {
   return `
-    <p>Hi ${escapeHtml(handoff.firstName)},</p>
+    <p>Hi ${handoff.firstName ? escapeHtml(handoff.firstName) : "there"},</p>
     <p>Thank you for building a quote with The Poppy Estate. Your quote for ${escapeHtml(formatLongDate(event.eventDate))} is attached.</p>
     <p><strong>Total:</strong> ${formatMoney(quote.total)}<br />
     <strong>Valid through:</strong> ${escapeHtml(formatLongDate(validThrough))}</p>

@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, type ReactNode } from "react";
 import { saveQuote, type SaveQuoteState } from "@/app/quote/actions";
 import { todayInVenueTimeZone } from "@/app/contact/schema";
+import { isTourPromoActive, tourPromo } from "@/content/promo";
 import {
   barMinimums,
   barPackages,
@@ -23,6 +24,7 @@ import {
   type EventType,
 } from "@/content/pricing";
 import { formatWeekdayDate } from "@/lib/quote/dates";
+import { contactName } from "@/lib/quote/contact";
 import type { HandoffDetails } from "@/lib/quote/handoff";
 import { clearQuoteAccess } from "@/lib/quote/savedQuote";
 import { emptySelections, formatMoney, priceQuote, validateEvent, type QuoteEvent, type QuoteSelections } from "@/lib/quote/pricing";
@@ -56,9 +58,12 @@ export function QuoteBuilder({
   token,
   details,
   onStartNewInquiry,
+  greeting,
 }: {
   token: string;
   details: HandoffDetails;
+  /** Replaces the line above the event summary, which by default thanks the visitor for their inquiry. */
+  greeting?: ReactNode;
   /** Given for a returning visitor: forgets this estimator and shows the inquiry form again. */
   onStartNewInquiry?: () => void;
 }) {
@@ -86,7 +91,7 @@ export function QuoteBuilder({
   const event: QuoteEvent | null = eventErrors.length === 0 ? draft : null;
   const quote = event ? priceQuote(event, selections) : null;
   const names = [
-    `${details.firstName} ${details.lastName}`,
+    contactName(details),
     [details.fianceName, details.fianceLastName].filter(Boolean).join(" "),
   ]
     .filter(Boolean)
@@ -101,9 +106,9 @@ export function QuoteBuilder({
     >
       <header className="text-center mb-10">
         <p className="text-body-extra-small font-dm-sans text-burgundy mb-4">
-          {onStartNewInquiry ? (
+          {greeting ?? (onStartNewInquiry ? (
             <>
-              Welcome back, {details.firstName}! Pick up where you left off.{" "}
+              Welcome back{details.firstName ? `, ${details.firstName}` : ""}! Pick up where you left off.{" "}
               <button type="button" onClick={onStartNewInquiry} className="underline hover:text-ground cursor-pointer">
                 Not you, or planning a different event? Start a new inquiry
               </button>
@@ -112,7 +117,7 @@ export function QuoteBuilder({
             <>
               Thanks, {details.firstName}! We&apos;ve received your inquiry and sent a confirmation to {details.email}.
             </>
-          )}
+          ))}
         </p>
         <p className="text-body-small font-seriff text-ground">
           {eventType} · {event ? formatWeekdayDate(event.eventDate) : "Choose a date"} · {Number.isFinite(draft.guestCount) ? draft.guestCount : "?"}{" "}
@@ -426,7 +431,12 @@ export function QuoteBuilder({
             <p className="text-body-extra-small font-dm-sans text-ground max-w-2xl mx-auto">{planningTeamHighlight.body}</p>
           </div>
         )}
-        <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+        {isTourPromoActive() && (
+          <p className="mt-10 text-center text-label-medium font-dm-sans font-semibold text-burgundy">
+            <span className="inline-block rounded-full bg-butter px-5 py-2">{tourPromo.message}</span>
+          </p>
+        )}
+        <div className={`${isTourPromoActive() ? "mt-4" : "mt-10"} flex flex-col sm:flex-row items-center justify-center gap-4`}>
           <a href={tourBookingUrl(today)} target="_blank" rel="noopener noreferrer" className={`${ctaButton} text-white bg-burgundy hover:bg-pink hover:text-burgundy`}>
             Book a tour
           </a>

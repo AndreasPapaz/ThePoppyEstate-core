@@ -10,12 +10,12 @@ import { QuoteBuilder } from "./QuoteBuilder";
 import { quoteCopy } from "@/content/pricing";
 import { clearQuoteAccess, loadQuoteAccess, saveQuoteAccess, type SavedQuote } from "@/lib/quote/savedQuote";
 
-const inputClassName =
+export const inputClassName =
   "w-full rounded-md border border-gray/30 bg-white px-4 py-3 text-body-small font-seriff text-ground focus:outline-none focus:border-burgundy transition-colors";
 
 const initialState: InquiryFormState = { status: "idle" };
 
-function Field({
+export function Field({
   label,
   name,
   type = "text",

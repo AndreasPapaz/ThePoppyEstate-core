@@ -33,12 +33,12 @@ function isSavedQuote(value: unknown): value is SavedQuote {
   if (!isString(token) || typeof expiresAt !== "number" || typeof details !== "object" || details === null) return false;
   const d = details as Record<string, unknown>;
   return (
-    isString(d.firstName) &&
-    isString(d.lastName) &&
+    isOptionalString(d.firstName) &&
+    isOptionalString(d.lastName) &&
     isOptionalString(d.fianceName) &&
     isOptionalString(d.fianceLastName) &&
     isString(d.email) &&
-    isString(d.phone) &&
+    isOptionalString(d.phone) &&
     (eventTypes as readonly unknown[]).includes(d.eventType) &&
     isString(d.eventDate) &&
     typeof d.guestCount === "number"

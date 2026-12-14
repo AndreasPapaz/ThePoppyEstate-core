@@ -17,16 +17,19 @@ export const HANDOFF_TTL_MS = QUOTE_ACCESS_DAYS * 24 * 60 * 60 * 1000;
 export const MIN_QUOTE_SECRET_LENGTH = 32;
 
 const handoffSchema = z.object({
-  firstName: z.string().min(1).max(50),
-  lastName: z.string().min(1).max(50),
+  /** Name and phone are absent for a guest who toured before the estimator and came in through the private link. */
+  firstName: z.string().min(1).max(50).optional(),
+  lastName: z.string().min(1).max(50).optional(),
   fianceName: z.string().max(50).optional(),
   fianceLastName: z.string().max(50).optional(),
   email: z.string().email().max(254),
-  phone: z.string().min(1).max(40),
+  phone: z.string().min(1).max(40).optional(),
   /** Links issued before the Wedding / Non-wedding split may carry an old type. */
   eventType: z.preprocess((v) => (typeof v === "string" && LEGACY_EVENT_TYPES.includes(v) ? "Non-wedding" : v), z.enum(eventTypes)),
   eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   guestCount: z.number().int().min(1).max(1000),
+  /** How the visitor reached the estimator; absent means the inquiry form. */
+  source: z.literal("tour-guest").optional(),
   /** Issued at, ms since epoch. */
   iat: z.number().int().positive(),
 });
@@ -72,3 +75,4 @@ export function verifyHandoff(token: unknown, secret: string, now: number = Date
   if (age < 0 || age > HANDOFF_TTL_MS) return { ok: false, reason: "expired" };
   return { ok: true, handoff: parsed.data };
 }
+

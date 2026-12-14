@@ -20,7 +20,7 @@ export type SaveQuoteState =
   | { status: "error"; message: string; accessLost?: true };
 
 const TRY_AGAIN = "Something went wrong sending your quote. Please try again, or email us at hello@thepoppyestate.com.";
-const RESUBMIT = "Please submit the inquiry form again to build a new quote.";
+const RESUBMIT = "Please enter your details again to build a new quote.";
 
 const sendToSchema = z.string().trim().email().max(254);
 

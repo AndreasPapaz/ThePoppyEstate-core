@@ -95,6 +95,19 @@ describe("saveQuote", () => {
     }
   }, 30_000);
 
+  it("quotes a tour guest from the private link, who gave no name or phone", async () => {
+    const tourGuest: HandoffDetails = { email: "pat@example.com", eventType: "Wedding", eventDate: "2027-06-12", guestCount: 150, source: "tour-guest" };
+    const state = await saveQuote(idle, request({ guestCount: "120" }, signHandoff(tourGuest, SECRET)));
+    expect(state).toEqual({ status: "success", email: "pat@example.com" });
+    const [venue, guest] = mail.sent;
+    expect(venue.subject).toMatch(/^New quote from pat@example\.com: Wedding, June 12, 2027, /);
+    expect(venue.html).toContain("Private quote link for guests who toured before the estimator");
+    expect(venue.html).toContain("<strong>They first entered:</strong> Wedding, June 12, 2027, 150 guests");
+    expect(venue.html).not.toMatch(/undefined|<strong>Name:|<strong>Phone:/);
+    expect(guest.html).toContain("Hi there,");
+    expect(guest.attachments![0].content.subarray(0, 5).toString()).toBe("%PDF-");
+  }, 30_000);
+
   it("sends the visitor's copy to a different address when they change it", async () => {
     const state = await saveQuote(idle, request({ sendTo: " alex@example.com " }));
     expect(state).toEqual({ status: "success", email: "alex@example.com" });
@@ -139,7 +152,7 @@ describe("saveQuote", () => {
     const data = JSON.parse(Buffer.from(payload, "base64url").toString());
     const tampered = `${Buffer.from(JSON.stringify({ ...data, email: "someone@else.com" })).toString("base64url")}.${signature}`;
     const state = await saveQuote(idle, request({}, tampered));
-    expect(state).toEqual({ status: "error", message: "We couldn't verify your inquiry. Please submit the inquiry form again to build a new quote.", accessLost: true });
+    expect(state).toEqual({ status: "error", message: "We couldn't verify your inquiry. Please enter your details again to build a new quote.", accessLost: true });
     expect(mail.sent).toHaveLength(0);
   });
 
@@ -152,7 +165,7 @@ describe("saveQuote", () => {
   it("rejects an expired hand-off", async () => {
     const token = signHandoff(details, SECRET, Date.now() - HANDOFF_TTL_MS - 1000);
     const state = await saveQuote(idle, request({}, token));
-    expect(state).toEqual({ status: "error", message: "This quote has expired. Please submit the inquiry form again to build a new quote.", accessLost: true });
+    expect(state).toEqual({ status: "error", message: "This quote has expired. Please enter your details again to build a new quote.", accessLost: true });
     expect(mail.sent).toHaveLength(0);
   });
 

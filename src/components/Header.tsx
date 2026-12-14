@@ -107,12 +107,12 @@ export function Header({ showMobileCta = true }: { showMobileCta?: boolean }) {
 
   return (
     <>
-      <div className="hidden lg:block h-navigation" />
-      <div className="lg:hidden h-navigation-mobile" />
+      <div className="hidden lg:block h-[calc(var(--spacing-navigation)+var(--promo-h,0px))]" />
+      <div className="lg:hidden h-[calc(var(--spacing-navigation-mobile)+var(--promo-h,0px))]" />
 
       {/* Desktop */}
       <header
-        className={`hidden lg:block fixed top-0 left-0 right-0 z-50 h-navigation transition-all duration-300 ${
+        className={`hidden lg:block fixed top-[var(--promo-h,0px)] left-0 right-0 z-50 h-navigation transition-all duration-300 ${
           navHidden ? "-translate-y-10 opacity-0 pointer-events-none" : "translate-y-0 opacity-100"
         }`}
       >
@@ -178,7 +178,7 @@ export function Header({ showMobileCta = true }: { showMobileCta?: boolean }) {
 
         {activeItem?.megaMenu && (
           <>
-            <div className="fixed left-0 right-0 bottom-0 top-navigation z-40" onClick={closeAll} />
+            <div className="fixed left-0 right-0 bottom-0 top-[calc(var(--spacing-navigation)+var(--promo-h,0px))] z-40" onClick={closeAll} />
             <div className="absolute top-full left-0 right-0 bg-bark z-50">
               <Container className="py-16 flex flex-col lg:flex-row gap-16">
                 <div className="grid grid-cols-2 gap-x-16 gap-y-10 lg:w-[45%] shrink-0">
@@ -229,7 +229,7 @@ export function Header({ showMobileCta = true }: { showMobileCta?: boolean }) {
       </header>
 
       {/* Mobile */}
-      <header className="lg:hidden fixed top-0 left-0 right-0 z-50 h-navigation-mobile">
+      <header className="lg:hidden fixed top-[var(--promo-h,0px)] left-0 right-0 z-50 h-navigation-mobile">
         <Container className="h-full flex items-center justify-between">
           <Link
             href="/"

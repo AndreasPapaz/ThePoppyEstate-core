@@ -127,7 +127,7 @@ const itemLine = (item: LineItem) => (
 export function QuotePdf({ quote, event, details, issuedOn, validThrough }: QuotePdfData) {
   const byId = new Map(quote.lineItems.map((item) => [item.id, item]));
   const barLines = quote.lineItems.filter((i) => i.section === "bar");
-  const names = [`${details.firstName} ${details.lastName}`, [details.fianceName, details.fianceLastName].filter(Boolean).join(" ")]
+  const names = [[details.firstName, details.lastName].filter(Boolean).join(" "), [details.fianceName, details.fianceLastName].filter(Boolean).join(" ")]
     .filter(Boolean)
     .join(" & ");
 
@@ -144,10 +144,8 @@ export function QuotePdf({ quote, event, details, issuedOn, validThrough }: Quot
         <View style={styles.meta}>
           <View>
             <Text style={styles.metaLabel}>PREPARED FOR</Text>
-            <Text>{names}</Text>
-            <Text>
-              {details.email} · {details.phone}
-            </Text>
+            {names && <Text>{names}</Text>}
+            <Text>{[details.email, details.phone].filter(Boolean).join(" · ")}</Text>
           </View>
           <View style={{ alignItems: "flex-end" }}>
             <Text>Issued {formatLongDate(issuedOn)}</Text>
