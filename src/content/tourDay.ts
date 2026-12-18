@@ -327,29 +327,6 @@ export const places: Place[] = [
 
   // — Attractions —
   {
-    id: "paramount-theatre",
-    name: "Paramount Theatre",
-    categories: ["theater"],
-    description:
-      "Aurora's 1931 Art Deco landmark and one of the busiest Broadway-series stages in Chicagoland. Stop by the box office for show tickets.",
-    address: "23 E Galena Blvd, Aurora, IL 60506",
-    lat: 41.7575603,
-    lng: -88.3147392,
-    distanceFromVenue: "12 min walk",
-    website: "https://paramountaurora.com/",
-    // Box office hours; check the calendar for evening performances.
-    hours: {
-      1: ["10:00", "18:00"],
-      2: ["10:00", "18:00"],
-      3: ["10:00", "18:00"],
-      4: ["10:00", "18:00"],
-      5: ["10:00", "18:00"],
-      6: ["10:00", "18:00"],
-    },
-    lastVerified: "2026-12-09",
-    source: "paramountaurora.com/visit",
-  },
-  {
     id: "phillips-park-zoo",
     name: "Phillips Park & Zoo",
     categories: ["park"],
@@ -422,7 +399,7 @@ export const bands: TimeBand[] = [
     to: "11:59",
     before: ["coffee"],
     after: ["lunch", "brewery"],
-    attractions: ["park", "shopping", "theater", "casino"],
+    attractions: ["park", "shopping", "casino"],
   },
   {
     id: "afternoon",
@@ -430,7 +407,7 @@ export const bands: TimeBand[] = [
     to: "15:59",
     before: ["coffee", "bakery"],
     after: ["brewery"],
-    attractions: ["shopping", "park", "theater", "casino"],
+    attractions: ["shopping", "park", "casino"],
   },
   {
     id: "evening",
@@ -438,7 +415,7 @@ export const bands: TimeBand[] = [
     to: "19:00",
     before: ["drinks"],
     after: ["dinner"],
-    attractions: ["theater", "casino", "shopping", "park"],
+    attractions: ["casino", "shopping", "park"],
   },
 ];
 

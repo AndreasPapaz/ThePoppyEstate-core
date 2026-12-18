@@ -193,7 +193,7 @@ describe("buildItinerary with real content", () => {
   it("defaults to the first available attraction in band order", () => {
     expect(buildItinerary(at("11:00")).attraction).toBe("park");
     expect(buildItinerary(at("14:00")).attraction).toBe("shopping");
-    // Evening: theater box office is closed by 20:00, so casino is next.
+    // Evening: the casino comes first.
     expect(buildItinerary(at("17:30")).attraction).toBe("casino");
   });
 
@@ -252,11 +252,11 @@ describe("partOfDay", () => {
 });
 
 describe("staff-chosen stops", () => {
-  const picks = { before: "la-france-bakery", after: "saddle-up-at-q", attraction: "paramount-theatre" };
+  const picks = { before: "la-france-bakery", after: "saddle-up-at-q", attraction: "phillips-park-zoo" };
 
   it("carries chosen places in the link and ignores unknown ids", () => {
     const url = buildTourDayUrl("https://x.test", { time: "17:00", date: "2027-03-17", picks });
-    expect(url).toBe("https://x.test/tour-day?time=17:00&date=2027-03-17&before=la-france-bakery&after=saddle-up-at-q&last=paramount-theatre");
+    expect(url).toBe("https://x.test/tour-day?time=17:00&date=2027-03-17&before=la-france-bakery&after=saddle-up-at-q&last=phillips-park-zoo");
     expect(parseTourParams(Object.fromEntries(new URL(url).searchParams)).picks).toEqual(picks);
     expect(parseTourParams({ time: "11:00", before: "nowhere", last: "<script>" }).picks).toEqual({ before: null, after: null, attraction: null });
     expect(parseTourParams({ time: "11:00" }).picks).toEqual({ before: null, after: null, attraction: null });
@@ -268,11 +268,11 @@ describe("staff-chosen stops", () => {
       ["before", "Sweet treat", "la-france-bakery"],
       ["tour", "Venue tour", "venue"],
       ["after", "Dinner", "saddle-up-at-q"],
-      ["attraction", "Theater", "paramount-theatre"],
+      ["attraction", "Park", "phillips-park-zoo"],
     ]);
     // A chosen last stop is fixed, so the couple gets no attraction picker.
     expect(availableAttractions).toEqual([]);
-    expect(attraction).toBe("theater");
+    expect(attraction).toBe("park");
   });
 
   it("picks automatically for any stop left unchosen", () => {
