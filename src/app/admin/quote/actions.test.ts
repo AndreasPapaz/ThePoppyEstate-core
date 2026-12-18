@@ -67,8 +67,8 @@ describe("createStaffQuote", () => {
     expect(mail.sent).toHaveLength(1);
     expect(mail.sent[0].to).toBe("pat@example.com");
     expect(mail.sent[0].html).toContain("Hi there,");
-    // 10% of the $8,250 venue rental comes off the $16,185 total.
-    expect(mail.sent[0].html).toContain("$15,360");
+    // 10% of the $8,250 venue rental + $1,500 ceremony comes off the $16,185 total.
+    expect(mail.sent[0].html).toContain("$15,210");
     expect(mail.sent[0].attachments![0].content.subarray(0, 5).toString()).toBe("%PDF-");
   }, 30_000);
 

@@ -72,7 +72,11 @@ export const emptyStaffAddOns: StaffAddOns = {
   customBeers: 0,
 };
 
-/** A staff discount on the venue rental alone: a dollar amount, or a percentage of the rental. */
+/**
+ * A staff discount: a dollar amount, or a percentage. It applies to the venue
+ * rental plus the Ceremony + Rehearsal and Early Access add-ons, and nothing else
+ * (not the holiday fee, extra hours, or bar).
+ */
 export type VenueDiscount = { kind: "amount" | "percent"; value: number };
 
 export type LineItem = {
@@ -103,7 +107,7 @@ export type Quote = {
   lineItems: LineItem[];
   notes: string[];
   barMinimumAdjustment: number;
-  /** Dollars taken off the venue rental (0 without a discount). */
+  /** Dollars taken off the venue rental and venue add-ons (0 without a discount). */
   venueDiscount: number;
   subtotal: number;
   alcoholTax: number;
@@ -184,16 +188,19 @@ export function validateDiscount(discount: VenueDiscount | null): string[] {
   return [];
 }
 
-/** Whole dollars off the venue rental, never more than the rental itself. */
-export function venueDiscountOn(rentalAmount: number, discount: VenueDiscount | null): number {
+/** Whole dollars off the discountable amount, never more than that amount. */
+export function venueDiscountOn(discountable: number, discount: VenueDiscount | null): number {
   if (!discount || validateDiscount(discount).length > 0) return 0;
-  const raw = discount.kind === "percent" ? (rentalAmount * discount.value) / 100 : discount.value;
-  return Math.min(rentalAmount, Math.round(raw));
+  const raw = discount.kind === "percent" ? (discountable * discount.value) / 100 : discount.value;
+  return Math.min(discountable, Math.round(raw));
 }
 
-/** "10% off the venue rental" or "$500 off the venue rental". */
-function discountDetail(discount: VenueDiscount): string {
-  return `${discount.kind === "percent" ? `${discount.value}%` : formatMoney(discount.value)} off the venue rental`;
+/** "a", "a and b", "a, b and c". */
+const listOf = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
+
+/** e.g. "10% off venue rental and Ceremony + Rehearsal", or "$500 off venue rental". */
+function discountDetail(discount: VenueDiscount, appliesTo: string[]): string {
+  return `${discount.kind === "percent" ? `${discount.value}%` : formatMoney(discount.value)} off ${listOf(appliesTo)}`;
 }
 
 /** Which staff add-ons the event and bar package allow. */
@@ -297,17 +304,6 @@ export function priceQuote(
     amount: rental.amount,
     taxable: false,
   });
-  const venueDiscount = venueDiscountOn(rental.amount, discount);
-  if (discount && venueDiscount > 0) {
-    lineItems.push({
-      id: "venue-discount",
-      section: "venue",
-      label: "Venue rental discount",
-      detail: discountDetail(discount),
-      amount: -venueDiscount,
-      taxable: false,
-    });
-  }
   if (rental.holiday && wedding) {
     lineItems.push({
       id: "holiday-fee",
@@ -340,6 +336,21 @@ export function priceQuote(
         taxable: false,
       });
     }
+  }
+
+  // The discount covers the venue rental and the wedding venue add-ons only.
+  const discountedAddOns = wedding ? venueAddOns.filter((addOn) => selections[addOn.id]) : [];
+  const discountable = rental.amount + discountedAddOns.reduce((sum, addOn) => sum + addOn.price, 0);
+  const venueDiscount = venueDiscountOn(discountable, discount);
+  if (discount && venueDiscount > 0) {
+    lineItems.push({
+      id: "venue-discount",
+      section: "venue",
+      label: "Discount",
+      detail: discountDetail(discount, ["venue rental", ...discountedAddOns.map((addOn) => addOn.label)]),
+      amount: -venueDiscount,
+      taxable: false,
+    });
   }
 
   let barMinimumAdjustment = 0;

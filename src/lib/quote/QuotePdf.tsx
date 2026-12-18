@@ -159,7 +159,6 @@ export function QuotePdf({ quote, event, details, issuedOn, validThrough }: Quot
 
         <Section title="VENUE RENTAL">
           {itemLine(byId.get("venue-rental")!)}
-          {byId.has("venue-discount") && itemLine(byId.get("venue-discount")!)}
           {byId.has("holiday-fee") && itemLine(byId.get("holiday-fee")!)}
           {isWedding(event.eventType)
             ? venueAddOns.map((addOn) => {
@@ -167,6 +166,7 @@ export function QuotePdf({ quote, event, details, issuedOn, validThrough }: Quot
                 return item ? itemLine(item) : <Placeholder key={addOn.id} label={addOn.label} value="Not added" />;
               })
             : byId.has("extra-hours") && itemLine(byId.get("extra-hours")!)}
+          {byId.has("venue-discount") && itemLine(byId.get("venue-discount")!)}
         </Section>
 
         <Section title="BEVERAGE PACKAGE" footnotes={[`${formatMoney(barMinimums[event.eventType])} minimum`]}>

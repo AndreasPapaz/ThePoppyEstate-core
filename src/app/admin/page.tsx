@@ -6,7 +6,7 @@ const tools = [
   {
     href: "/admin/quote",
     title: "Create a quote",
-    description: "Price an event with an optional venue rental discount, then download the PDF or email it to the client.",
+    description: "Price an event with an optional discount, then download the PDF or email it to the client.",
   },
   {
     href: "/admin/tour-day",

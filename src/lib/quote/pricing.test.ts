@@ -199,29 +199,41 @@ describe("priceQuote", () => {
   });
 });
 
-describe("venue rental discount", () => {
+describe("staff discount", () => {
   const order = select({ ceremony: true, barPackage: "beer-wine-liquor" });
 
-  it("takes a percentage off the venue rental only", () => {
+  it("takes a percentage off the venue rental and Ceremony + Rehearsal, not the bar", () => {
     const quote = priceQuote(wedding(150), order, { kind: "percent", value: 10 });
-    expect(line(quote, "venue-discount")).toMatchObject({ label: "Venue rental discount", detail: "10% off the venue rental", amount: -825 });
-    expect(quote.venueDiscount).toBe(825);
-    // Ceremony, bar and alcohol tax are unchanged.
+    // 10% of $8,250 + $1,500.
+    expect(line(quote, "venue-discount")).toMatchObject({ label: "Discount", detail: "10% off venue rental and Ceremony + Rehearsal", amount: -975 });
+    expect(quote.venueDiscount).toBe(975);
     expect(line(quote, "ceremony")?.amount).toBe(1500);
     expect(quote.alcoholTax).toBe(585);
-    expect(quote.subtotal).toBe(15600 - 825);
-    expect(quote.total).toBe(16185 - 825);
+    expect(quote.total).toBe(16185 - 975);
+  });
+
+  it("covers Early Access too, and lists it", () => {
+    const quote = priceQuote(wedding(150), select({ ceremony: true, earlyAccess: true }), { kind: "percent", value: 10 });
+    expect(line(quote, "venue-discount")).toMatchObject({ detail: "10% off venue rental, Ceremony + Rehearsal and Early Access", amount: -1075 });
+  });
+
+  it("leaves out the holiday fee and non-wedding extra hours", () => {
+    // Memorial Day weekend 2027: Saturday rate plus the holiday fee.
+    const holiday = priceQuote(wedding(150, "2027-05-29"), select({}), { kind: "percent", value: 10 });
+    expect(line(holiday, "venue-discount")?.amount).toBe(-Math.round(holiday.venueRental.amount / 10));
+    const extra = priceQuote(party(80), select({ extraHours: 2 }), { kind: "percent", value: 10 });
+    expect(line(extra, "venue-discount")).toMatchObject({ detail: "10% off venue rental", amount: -350 });
   });
 
   it("takes a dollar amount off, rounded to whole dollars", () => {
     const quote = priceQuote(wedding(150), order, { kind: "amount", value: 500.4 });
-    expect(line(quote, "venue-discount")).toMatchObject({ detail: "$500 off the venue rental", amount: -500 });
+    expect(line(quote, "venue-discount")).toMatchObject({ detail: "$500 off venue rental and Ceremony + Rehearsal", amount: -500 });
     expect(quote.total).toBe(16185 - 500);
   });
 
-  it("never discounts more than the venue rental", () => {
-    expect(priceQuote(wedding(150), order, { kind: "amount", value: 20000 }).venueDiscount).toBe(8250);
-    expect(priceQuote(wedding(150), order, { kind: "percent", value: 100 }).venueDiscount).toBe(8250);
+  it("never discounts more than the rental and venue add-ons", () => {
+    expect(priceQuote(wedding(150), order, { kind: "amount", value: 20000 }).venueDiscount).toBe(9750);
+    expect(priceQuote(wedding(150), order, { kind: "percent", value: 100 }).venueDiscount).toBe(9750);
   });
 
   it("adds no line for no discount, a zero discount, or an invalid one", () => {

@@ -143,7 +143,7 @@ function StaffAddOnOptions({
 
 /**
  * The staff quote builder: event details up front, an optional client email,
- * and a discount on the venue rental. Downloads the PDF or emails it to the client.
+ * and a discount on the venue rental and venue add-ons. Downloads the PDF or emails it to the client.
  */
 export function StaffQuoteBuilder() {
   const [eventType, setEventType] = useState<EventType | "">("");
@@ -271,7 +271,7 @@ export function StaffQuoteBuilder() {
           </div>
           <div className="sm:col-span-3">
             <label htmlFor="staff-discountValue" className={fieldLabel}>
-              Discount on venue rental (optional)
+              Discount on venue rental, ceremony + early access (optional)
             </label>
             <div className="flex gap-2">
               <select
