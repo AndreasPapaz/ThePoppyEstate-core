@@ -79,6 +79,14 @@ export type TourDate = {
   label: string;
 };
 
+/** Places staff chose for each slot (place ids); null means pick automatically. */
+export type PlacePicks = { before: string | null; after: string | null; attraction: string | null };
+
+export const NO_PICKS: PlacePicks = { before: null, after: null, attraction: null };
+
+/** Link parameter for each slot's chosen place. */
+const PICK_PARAMS = { before: "before", after: "after", attraction: "last" } as const;
+
 export type TourParams = {
   /** Normalized "HH:MM". */
   time: string;
@@ -87,6 +95,8 @@ export type TourParams = {
   names: string | null;
   /** True when the link had no usable time and we fell back to the example. */
   isExample: boolean;
+  /** Places staff chose; unknown ids in the link are ignored. */
+  picks: PlacePicks;
 };
 
 const MAX_NAMES = 60;
@@ -135,12 +145,17 @@ export function parseTourParams(raw: RawSearchParams): TourParams {
   const names = (first(raw.names) ?? "").trim().slice(0, MAX_NAMES).trim();
 
   const finalTime = time ?? EXAMPLE_TOUR;
+  const pick = (name: string) => {
+    const id = first(raw[name])?.trim();
+    return id && defaultPlaces.some((p) => p.id === id) ? id : null;
+  };
   return {
     time: finalTime,
     minutes: toMinutes(finalTime),
     date: date.success ? date.data : null,
     names: names || null,
     isExample: time === null,
+    picks: { before: pick(PICK_PARAMS.before), after: pick(PICK_PARAMS.after), attraction: pick(PICK_PARAMS.attraction) },
   };
 }
 
@@ -150,12 +165,16 @@ export function parseTourParams(raw: RawSearchParams): TourParams {
  */
 export function buildTourDayUrl(
   origin: string,
-  details: { time: string; date?: string | null; names?: string | null },
+  details: { time: string; date?: string | null; names?: string | null; picks?: PlacePicks },
 ): string {
   const params: [string, string][] = [["time", details.time]];
   if (details.date) params.push(["date", details.date]);
   const names = details.names?.trim();
   if (names) params.push(["names", names]);
+  for (const slot of ["before", "after", "attraction"] as const) {
+    const id = details.picks?.[slot];
+    if (id) params.push([PICK_PARAMS[slot], id]);
+  }
   // ":" is legal in a query string; leaving it readable makes links easier to check by eye.
   const query = params.map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%3A/gi, ":")}`).join("&");
   return `${origin.replace(/\/+$/, "")}/tour-day?${query}`;
@@ -303,12 +322,41 @@ function fallback(key: StopKey, minutes: number): Omit<Stop, "pin"> {
 const slotLabel = (slot: "before" | "after", category: PlaceCategory): string =>
   (stopLabels[slot] as Record<string, string>)[category] ?? category;
 
+/** Stop labels for a place staff chose, by its first category that has none in the slot. */
+const categoryLabels: Record<PlaceCategory, string> = {
+  coffee: "Coffee",
+  bakery: "Sweet treat",
+  lunch: "Lunch",
+  brewery: "Beer",
+  drinks: "Drinks",
+  dinner: "Dinner",
+  ...attractionLabels,
+};
+
+const isAttraction = (c: PlaceCategory): c is AttractionCategory => c in attractionLabels;
+
+/** The label a chosen place gets in a slot: the slot's own wording when the place fits it, else its category. */
+function pickedLabel(slot: "before" | "after" | "attraction", place: Place, band: TimeBand): string {
+  if (slot === "attraction") {
+    const category = place.categories.find(isAttraction) ?? place.categories[0];
+    return categoryLabels[category];
+  }
+  const fitting = place.categories.find((c) => band[slot].includes(c));
+  return fitting ? slotLabel(slot, fitting) : categoryLabels[place.categories[0]];
+}
+
+/** Is a place open for a slot's window? For warning staff about a choice; the couple's page shows it regardless. */
+export function isOpenForSlot(placeId: string, slot: "before" | "after" | "attraction", params: Pick<TourParams, "minutes" | "date">): boolean {
+  const place = defaultPlaces.find((p) => p.id === placeId);
+  return place ? isOpen(place, windows(params.minutes)[slot], params.date?.weekday ?? null) : false;
+}
+
 /**
  * Build the itinerary for a tour. `attraction` is the couple's choice; if it is
  * missing or not open at that time, the band's first available one is used.
  */
 export function buildItinerary(
-  params: Pick<TourParams, "minutes" | "date">,
+  params: Pick<TourParams, "minutes" | "date"> & { picks?: PlacePicks },
   attraction?: AttractionCategory | null,
   places: Place[] = defaultPlaces,
 ): Itinerary {
@@ -317,18 +365,40 @@ export function buildItinerary(
   const band = getBand(minutes);
   const w = windows(minutes);
 
-  const before = pickPlace(band.before, w.before, weekday, places);
-  const after = pickPlace(band.after, w.after, weekday, places);
+  // Staff choices win over the automatic picks, even if the place looks closed then.
+  const picked = (slot: keyof PlacePicks) => {
+    const id = params.picks?.[slot];
+    return id ? (places.find((p) => p.id === id) ?? null) : null;
+  };
+  const pickedBefore = picked("before");
+  const pickedAfter = picked("after");
+  const pickedLast = picked("attraction");
 
-  const available = availableAttractions(params, places);
-  const chosen = attraction && available.includes(attraction) ? attraction : (available[0] ?? null);
-  const attractionPick = chosen ? pickPlace([chosen], w.attraction, weekday, places) : null;
+  const before = pickedBefore
+    ? { place: pickedBefore, label: pickedLabel("before", pickedBefore, band) }
+    : (() => {
+        const p = pickPlace(band.before, w.before, weekday, places);
+        return p ? { place: p.place, label: slotLabel("before", p.category) } : null;
+      })();
+  const after = pickedAfter
+    ? { place: pickedAfter, label: pickedLabel("after", pickedAfter, band) }
+    : (() => {
+        const p = pickPlace(band.after, w.after, weekday, places);
+        return p ? { place: p.place, label: slotLabel("after", p.category) } : null;
+      })();
+
+  // A chosen last stop is fixed: no attraction picker for the couple.
+  const available = pickedLast ? [] : availableAttractions(params, places);
+  const chosen = pickedLast
+    ? (pickedLast.categories.find(isAttraction) ?? null)
+    : attraction && available.includes(attraction)
+      ? attraction
+      : (available[0] ?? null);
+  const attractionPick = pickedLast ? { place: pickedLast } : chosen ? pickPlace([chosen], w.attraction, weekday, places) : null;
 
   const tourStart = minutes + OFFSETS.tourStart;
   const stops: Omit<Stop, "pin">[] = [
-    before
-      ? placeStop("before", w.before.start, slotLabel("before", before.category), before.place)
-      : fallback("before", w.before.start),
+    before ? placeStop("before", w.before.start, before.label, before.place) : fallback("before", w.before.start),
     {
       key: "tour",
       minutes: tourStart,
@@ -345,18 +415,18 @@ export function buildItinerary(
       website: null,
       directionsUrl: directionsUrl(venue.address),
     },
-    after
-      ? placeStop("after", w.after.start, slotLabel("after", after.category), after.place)
-      : fallback("after", w.after.start),
-    attractionPick && chosen
-      ? placeStop("attraction", w.attraction.start, attractionLabels[chosen], attractionPick.place)
-      : fallback("attraction", w.attraction.start),
+    after ? placeStop("after", w.after.start, after.label, after.place) : fallback("after", w.after.start),
+    pickedLast
+      ? placeStop("attraction", w.attraction.start, pickedLabel("attraction", pickedLast, band), pickedLast)
+      : attractionPick && chosen
+        ? placeStop("attraction", w.attraction.start, attractionLabels[chosen], attractionPick.place)
+        : fallback("attraction", w.attraction.start),
   ];
 
   let pin = 0;
   return {
     band: band.id,
-    attraction: attractionPick ? chosen : null,
+    attraction: pickedLast ? chosen : attractionPick ? chosen : null,
     availableAttractions: available,
     stops: stops.map((s) => ({ ...s, pin: s.lat !== null ? ++pin : null })),
   };

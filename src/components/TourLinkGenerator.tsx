@@ -1,8 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { tourDayCopy } from "@/content/tourDay";
-import { buildTourDayUrl, EARLIEST_TOUR, formatTime, LATEST_TOUR, parseTourParams } from "@/lib/itinerary";
+import { places, tourDayCopy, type Place } from "@/content/tourDay";
+import {
+  buildItinerary,
+  buildTourDayUrl,
+  EARLIEST_TOUR,
+  formatTime,
+  isOpenForSlot,
+  LATEST_TOUR,
+  NO_PICKS,
+  parseTourParams,
+  type PlacePicks,
+} from "@/lib/itinerary";
 
 const labelClass = "mb-2 block text-label-small font-dm-sans uppercase tracking-[0.2em] text-[#435245]";
 const inputClass =
@@ -10,6 +20,29 @@ const inputClass =
 const hintClass = "mt-2 text-body-extra-small font-dm-sans";
 const buttonClass =
   "rounded-full px-7 py-3 text-label-medium font-dm-sans transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#435245] disabled:cursor-not-allowed disabled:opacity-50";
+
+type Slot = keyof PlacePicks;
+
+const SLOTS: { slot: Slot; label: string }[] = [
+  { slot: "before", label: "Before the tour" },
+  { slot: "after", label: "After the tour" },
+  { slot: "attraction", label: "Last stop" },
+];
+
+/** Our places, grouped for the dropdowns. A place appears in the first group its categories match. */
+const PLACE_GROUPS: { label: string; matches: (p: Place) => boolean }[] = [
+  { label: "Coffee & treats", matches: (p) => p.categories.some((c) => c === "coffee" || c === "bakery") },
+  { label: "Food & drink", matches: (p) => p.categories.some((c) => ["lunch", "brewery", "drinks", "dinner"].includes(c)) },
+  { label: "Things to do", matches: () => true },
+];
+const groupedPlaces = (() => {
+  const seen = new Set<string>();
+  return PLACE_GROUPS.map((group) => {
+    const members = places.filter((p) => !seen.has(p.id) && group.matches(p));
+    members.forEach((p) => seen.add(p.id));
+    return { label: group.label, places: members };
+  }).filter((g) => g.places.length > 0);
+})();
 
 function emailMessage(link: string, names: string | null, when: string | null): string {
   const hello = names ? `Hi ${names}!` : "Hi there!";
@@ -22,13 +55,17 @@ export function TourLinkGenerator({ origin }: { origin: string }) {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [copied, setCopied] = useState<"link" | "email" | null>(null);
+  const [picks, setPicks] = useState<PlacePicks>(NO_PICKS);
 
   const parsed = parseTourParams({ time, date, names });
   const timeValid = time !== "" && !parsed.isExample;
   const dateValid = date === "" || parsed.date !== null;
   const ready = timeValid && dateValid;
 
-  const link = ready ? buildTourDayUrl(origin, { time: parsed.time, date: parsed.date?.iso, names: parsed.names }) : "";
+  const link = ready ? buildTourDayUrl(origin, { time: parsed.time, date: parsed.date?.iso, names: parsed.names, picks }) : "";
+  // What "Automatic" would choose for each stop at this time and date.
+  const automatic = ready ? buildItinerary({ minutes: parsed.minutes, date: parsed.date }).stops : [];
+  const automaticName = (slot: Slot) => automatic.find((s) => s.key === slot)?.name ?? null;
   const when = ready ? [parsed.date?.label, `at ${formatTime(parsed.minutes)}`].filter(Boolean).join(" ") : null;
 
   async function copy(kind: "link" | "email", text: string) {
@@ -92,6 +129,49 @@ export function TourLinkGenerator({ origin }: { origin: string }) {
           </p>
         </div>
       </div>
+
+      <fieldset className="border-t border-burgundy/15 pt-8">
+        <legend className={labelClass}>
+          Stops <span className="normal-case tracking-normal text-ground/60">(optional: choose from our list)</span>
+        </legend>
+        <div className="mt-2 flex flex-col gap-6">
+          {SLOTS.map(({ slot, label }) => {
+            const chosen = picks[slot];
+            const closed = ready && chosen !== null && !isOpenForSlot(chosen, slot, parsed);
+            const auto = automaticName(slot);
+            return (
+              <div key={slot}>
+                <label htmlFor={`pick-${slot}`} className={labelClass}>
+                  {label}
+                </label>
+                <select
+                  id={`pick-${slot}`}
+                  value={chosen ?? ""}
+                  onChange={(e) => setPicks((current) => ({ ...current, [slot]: e.target.value || null }))}
+                  className={inputClass}
+                >
+                  <option value="">Automatic{auto ? ` (${auto})` : ""}</option>
+                  {groupedPlaces.map((group) => (
+                    <optgroup key={group.label} label={group.label}>
+                      {group.places.map((place) => (
+                        <option key={place.id} value={place.id}>
+                          {place.name} · {place.distanceFromVenue}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+                {closed && (
+                  <p className={`${hintClass} text-burgundy`}>
+                    Heads up: our hours show this place closed {parsed.date ? "then" : "at that time on most days"}. It will still appear in the itinerary.
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        {!ready && <p className={`${hintClass} text-ground/70`}>Enter a tour time to see what Automatic picks.</p>}
+      </fieldset>
 
       <div className="border-t border-burgundy/15 pt-8">
         <label htmlFor="link" className={labelClass}>

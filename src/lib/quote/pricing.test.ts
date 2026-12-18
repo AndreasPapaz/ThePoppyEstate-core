@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
   emptySelections,
+  emptyStaffAddOns,
   formatMoney,
   priceQuote,
   validateEvent,
+  validateDiscount,
   validateSelections,
+  validateStaffAddOns,
   venueRentalFor,
   type QuoteEvent,
   type QuoteSelections,
+  type StaffAddOns,
 } from "./pricing";
 
 const wedding = (guestCount: number, eventDate = "2027-06-12"): QuoteEvent => ({ eventType: "Wedding", eventDate, guestCount });
@@ -192,5 +196,103 @@ describe("priceQuote", () => {
 
   it("formats whole dollars", () => {
     expect(formatMoney(16185)).toBe("$16,185");
+  });
+});
+
+describe("venue rental discount", () => {
+  const order = select({ ceremony: true, barPackage: "beer-wine-liquor" });
+
+  it("takes a percentage off the venue rental only", () => {
+    const quote = priceQuote(wedding(150), order, { kind: "percent", value: 10 });
+    expect(line(quote, "venue-discount")).toMatchObject({ label: "Venue rental discount", detail: "10% off the venue rental", amount: -825 });
+    expect(quote.venueDiscount).toBe(825);
+    // Ceremony, bar and alcohol tax are unchanged.
+    expect(line(quote, "ceremony")?.amount).toBe(1500);
+    expect(quote.alcoholTax).toBe(585);
+    expect(quote.subtotal).toBe(15600 - 825);
+    expect(quote.total).toBe(16185 - 825);
+  });
+
+  it("takes a dollar amount off, rounded to whole dollars", () => {
+    const quote = priceQuote(wedding(150), order, { kind: "amount", value: 500.4 });
+    expect(line(quote, "venue-discount")).toMatchObject({ detail: "$500 off the venue rental", amount: -500 });
+    expect(quote.total).toBe(16185 - 500);
+  });
+
+  it("never discounts more than the venue rental", () => {
+    expect(priceQuote(wedding(150), order, { kind: "amount", value: 20000 }).venueDiscount).toBe(8250);
+    expect(priceQuote(wedding(150), order, { kind: "percent", value: 100 }).venueDiscount).toBe(8250);
+  });
+
+  it("adds no line for no discount, a zero discount, or an invalid one", () => {
+    for (const discount of [null, { kind: "amount", value: 0 }, { kind: "percent", value: 150 }, { kind: "amount", value: -5 }] as const) {
+      const quote = priceQuote(wedding(150), order, discount);
+      expect(line(quote, "venue-discount")).toBeUndefined();
+      expect(quote.total).toBe(16185);
+    }
+  });
+
+  it("validates the discount", () => {
+    expect(validateDiscount({ kind: "percent", value: 101 })).toEqual(["A percentage discount can't be more than 100%."]);
+    expect(validateDiscount({ kind: "amount", value: Number.NaN })).toEqual(["Enter a discount of 0 or more."]);
+    expect(validateDiscount({ kind: "amount", value: 9999 })).toEqual([]);
+  });
+});
+
+describe("staff bar add-ons", () => {
+  const addOns = (overrides: Partial<StaffAddOns>): StaffAddOns => ({ ...emptyStaffAddOns, ...overrides });
+  const all = addOns({ specialtyCocktail: true, customCocktail: true, premiumLiquors: 2, dinnerWine: true, champagneToast: true, customBeers: 48 });
+
+  it("prices every add-on with the full bar, taxed as alcohol", () => {
+    const quote = priceQuote(wedding(150), select({ barPackage: "beer-wine-liquor" }), null, all);
+    expect(quote.lineItems.filter((i) => i.section === "bar").map((i) => [i.id, i.detail, i.amount])).toEqual([
+      ["beer-wine-liquor", "$39 × 150 guests", 5850],
+      ["specialty-cocktail", "$5 × 150 guests", 750],
+      ["custom-cocktail", "$15 × 150 guests", 2250],
+      ["premium-liquor", "$5 × 150 guests × 2 liquors", 1500],
+      ["dinner-wine", "$14 × 150 guests", 2100],
+      ["champagne-toast", "$16 × 150 guests", 2400],
+      ["custom-beer", "$15 × 48 beers", 720],
+    ]);
+    const bar = 5850 + 750 + 2250 + 1500 + 2100 + 2400 + 720;
+    expect(quote.subtotal).toBe(8250 + bar);
+    expect(quote.alcoholTax).toBe(bar / 10);
+  });
+
+  it("offers cocktails and premium liquor with Beer, Wine + Liquor only", () => {
+    const quote = priceQuote(wedding(150), select({ barPackage: "beer-wine" }), null, all);
+    for (const id of ["specialty-cocktail", "custom-cocktail", "premium-liquor"]) expect(line(quote, id)).toBeUndefined();
+    expect(line(quote, "dinner-wine")?.amount).toBe(14 * 150);
+  });
+
+  it("charges the higher wine and champagne prices with Non-alcoholic / BYOB", () => {
+    const quote = priceQuote(wedding(150), select({ barPackage: "non-alcoholic" }), null, addOns({ dinnerWine: true, champagneToast: true }));
+    expect(line(quote, "dinner-wine")).toMatchObject({ detail: "$16 × 150 guests", amount: 2400, taxable: true });
+    expect(line(quote, "champagne-toast")).toMatchObject({ detail: "$18 × 150 guests", amount: 2700 });
+  });
+
+  it("counts add-ons toward the bar minimum", () => {
+    // BYOB $15 × 100 = $1,500, plus a $16 × 100 dinner wine = $3,100: $400 short of $3,500.
+    const quote = priceQuote(wedding(100), select({ barPackage: "non-alcoholic" }), null, addOns({ dinnerWine: true }));
+    expect(quote.barMinimumAdjustment).toBe(400);
+    expect(quote.lineItems.at(-1)?.id).toBe("bar-minimum");
+    // Enough add-ons clear the minimum entirely.
+    expect(priceQuote(wedding(100), select({ barPackage: "non-alcoholic" }), null, addOns({ dinnerWine: true, champagneToast: true })).barMinimumAdjustment).toBe(0);
+  });
+
+  it("offers your own beer for weddings only", () => {
+    expect(line(priceQuote(party(100), select({ barPackage: "beer-wine" }), null, addOns({ customBeers: 24 })), "custom-beer")).toBeUndefined();
+    expect(line(priceQuote(wedding(100), select({ barPackage: "beer-wine" }), null, addOns({ customBeers: 24 })), "custom-beer")?.amount).toBe(360);
+  });
+
+  it("adds nothing before a bar package is chosen, or to a visitor's quote", () => {
+    expect(priceQuote(wedding(150), select({}), null, all).lineItems.some((i) => i.section === "bar")).toBe(false);
+    expect(priceQuote(wedding(150), select({ barPackage: "beer-wine-liquor" })).lineItems.filter((i) => i.section === "bar")).toHaveLength(1);
+  });
+
+  it("validates counts", () => {
+    expect(validateStaffAddOns(addOns({ customBeers: 12 }))).toEqual(["Your own beer has a 24-beer minimum."]);
+    expect(validateStaffAddOns(addOns({ premiumLiquors: 11 }))).toEqual(["Enter between 0 and 10 premium liquors."]);
+    expect(validateStaffAddOns(addOns({ customBeers: 24, premiumLiquors: 3 }))).toEqual([]);
   });
 });

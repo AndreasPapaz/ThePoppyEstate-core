@@ -108,6 +108,11 @@ describe("saveQuote", () => {
     expect(guest.attachments![0].content.subarray(0, 5).toString()).toBe("%PDF-");
   }, 30_000);
 
+  it("ignores staff-only add-ons sent from a visitor's form", async () => {
+    await saveQuote(idle, request({ specialtyCocktail: "on", dinnerWine: "on", customBeers: "100", premiumLiquors: "3" }));
+    expect(mail.sent[0].subject).toMatch(/\$16,185$/);
+  }, 30_000);
+
   it("sends the visitor's copy to a different address when they change it", async () => {
     const state = await saveQuote(idle, request({ sendTo: " alex@example.com " }));
     expect(state).toEqual({ status: "success", email: "alex@example.com" });

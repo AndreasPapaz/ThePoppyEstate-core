@@ -6,53 +6,27 @@ import { saveQuote, type SaveQuoteState } from "@/app/quote/actions";
 import { todayInVenueTimeZone } from "@/app/contact/schema";
 import { isTourPromoActive, tourPromo } from "@/content/promo";
 import {
-  barMinimums,
-  barPackages,
-  dayKindLabels,
   eventTypes,
-  EXTRA_HOUR_RATE,
-  HOLIDAY_FEE,
-  isWedding,
-  MAX_EXTRA_HOURS,
   includedAmenities,
   planningTeamHighlight,
   poppySpecial,
   quoteCopy,
-  seasons,
-  venueAddOns,
-  type BarPackageId,
   type EventType,
 } from "@/content/pricing";
 import { formatWeekdayDate } from "@/lib/quote/dates";
 import { contactName } from "@/lib/quote/contact";
 import type { HandoffDetails } from "@/lib/quote/handoff";
 import { clearQuoteAccess } from "@/lib/quote/savedQuote";
-import { emptySelections, formatMoney, priceQuote, validateEvent, type QuoteEvent, type QuoteSelections } from "@/lib/quote/pricing";
+import { emptySelections, priceQuote, validateEvent, type QuoteEvent, type QuoteSelections } from "@/lib/quote/pricing";
 import { tourBookingUrl } from "@/lib/tourLink";
 import { FormBotFields } from "./FormBotFields";
+import { submitWithoutReset } from "./submitWithoutReset";
+import { EstimateSummary, fieldInput, fieldLabel, QuoteOptions } from "./QuoteParts";
 
 const initialSaveState: SaveQuoteState = { status: "idle" };
 
-const sectionTitle = "text-label-big font-dm-sans font-semibold tracking-wide uppercase text-bark mb-1";
-const sectionHint = "text-body-extra-small font-dm-sans text-gray mb-4";
-const optionCard =
-  "flex items-start gap-3 rounded-md border border-gray/30 bg-white px-4 py-3 transition-colors cursor-pointer has-[:checked]:border-burgundy has-[:checked]:bg-pink/30";
-const optionLabel = "text-body-small font-seriff text-ground";
-const optionPrice = "ml-auto shrink-0 text-label-medium font-dm-sans text-burgundy";
 const ctaButton =
   "inline-block w-full sm:w-auto sm:min-w-[240px] text-center text-label-medium font-dm-sans rounded-full px-10 py-3 transition-colors";
-const fieldLabel = "block text-label-small font-dm-sans uppercase tracking-wide text-bark mb-1";
-const fieldInput =
-  "w-full rounded-md border border-gray/30 bg-white px-3 py-2 text-body-extra-small font-dm-sans text-ground focus:outline-none focus:border-burgundy";
-
-function TotalRow({ label, amount, strong = false }: { label: string; amount: string; strong?: boolean }) {
-  return (
-    <div className={`flex items-baseline justify-between gap-4 ${strong ? "text-label-big font-semibold text-burgundy" : "text-label-medium text-ground"}`}>
-      <dt>{label}</dt>
-      <dd className="tabular-nums">{amount}</dd>
-    </div>
-  );
-}
 
 export function QuoteBuilder({
   token,
@@ -96,7 +70,6 @@ export function QuoteBuilder({
   ]
     .filter(Boolean)
     .join(" & ");
-  const wedding = isWedding(eventType);
   const update = (changes: Partial<QuoteSelections>) => setSelections((current) => ({ ...current, ...changes }));
 
   return (
@@ -195,138 +168,18 @@ export function QuoteBuilder({
         )}
       </header>
 
-      <form action={saveAction} className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_22rem] gap-10">
+      <form onSubmit={submitWithoutReset(saveAction)} className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_22rem] gap-10">
         <FormBotFields formName="quote" />
         <input type="hidden" name="token" value={token} />
         <input type="hidden" name="eventType" value={eventType} />
         <input type="hidden" name="eventDate" value={eventDate} />
         <input type="hidden" name="guestCount" value={guestText} />
 
-        <div className="space-y-10 min-w-0">
-          <fieldset>
-            <legend className={sectionTitle}>Venue rental</legend>
-            <p className={sectionHint}>{quoteCopy.rentalIncludes[eventType]}</p>
-            {quote && (
-              <div className="rounded-md border border-burgundy bg-pink/30 px-4 py-3 mb-3 flex items-start gap-3">
-                <div>
-                  <p className={optionLabel}>
-                    {dayKindLabels[quote.venueRental.dayKind]}, {wedding ? seasons[quote.venueRental.season].label.toLowerCase() : "3 hours"}
-                  </p>
-                  {quote.venueRental.holiday && (
-                    <p className="text-body-extra-small font-dm-sans text-burgundy mt-1">
-                      {quote.venueRental.holiday} weekend: Saturday rate{wedding && ` + ${formatMoney(HOLIDAY_FEE)} holiday fee`}
-                    </p>
-                  )}
-                </div>
-                <span className={optionPrice}>{formatMoney(quote.venueRental.amount)}</span>
-              </div>
-            )}
-            {wedding ? (
-              <div className="space-y-3">
-                {venueAddOns.map((addOn) => (
-                  <label key={addOn.id} className={optionCard}>
-                    <input
-                      type="checkbox"
-                      name={addOn.id}
-                      checked={selections[addOn.id]}
-                      onChange={(e) => update({ [addOn.id]: e.target.checked })}
-                      className="mt-1.5 accent-burgundy"
-                    />
-                    <span>
-                      <span className={`block ${optionLabel}`}>{addOn.label}</span>
-                      <span className="block text-body-extra-small font-dm-sans text-gray">{addOn.description}</span>
-                    </span>
-                    <span className={optionPrice}>{formatMoney(addOn.price)}</span>
-                  </label>
-                ))}
-              </div>
-            ) : (
-              <div className="flex items-center gap-3 rounded-md border border-gray/30 bg-white px-4 py-3">
-                <label htmlFor="quote-extraHours" className="flex-1">
-                  <span className={`block ${optionLabel}`}>Extra hours</span>
-                  <span className="block text-body-extra-small font-dm-sans text-gray">Keep the celebration going beyond 3 hours.</span>
-                </label>
-                <select
-                  id="quote-extraHours"
-                  name="extraHours"
-                  value={selections.extraHours}
-                  onChange={(e) => update({ extraHours: Number(e.target.value) })}
-                  className="rounded-md border border-gray/30 bg-white px-2 py-1 text-body-extra-small font-dm-sans text-ground focus:outline-none focus:border-burgundy"
-                >
-                  {Array.from({ length: MAX_EXTRA_HOURS + 1 }, (_, h) => (
-                    <option key={h} value={h}>
-                      {h === 0 ? "None" : `${h} ${h === 1 ? "hour" : "hours"}`}
-                    </option>
-                  ))}
-                </select>
-                <span className={optionPrice}>{formatMoney(EXTRA_HOUR_RATE)}/hr</span>
-              </div>
-            )}
-          </fieldset>
-
-          <fieldset>
-            <legend className={sectionTitle}>Bar package</legend>
-            <p className={sectionHint}>
-              Priced per guest, with a {formatMoney(barMinimums[eventType])} minimum.
-            </p>
-            <div className="space-y-3">
-              {barPackages.map((pkg) => (
-                <label key={pkg.id} className={optionCard}>
-                  <input
-                    type="radio"
-                    name="barPackage"
-                    value={pkg.id}
-                    required
-                    checked={selections.barPackage === pkg.id}
-                    onChange={() => update({ barPackage: pkg.id as BarPackageId })}
-                    className="mt-1.5 accent-burgundy"
-                  />
-                  <span>
-                    <span className={`block ${optionLabel}`}>{pkg.label}</span>
-                    <span className="block text-body-extra-small font-dm-sans text-gray">{pkg.description}</span>
-                  </span>
-                  <span className={optionPrice}>{pkg.perGuest > 0 ? `${formatMoney(pkg.perGuest)} pp` : formatMoney(0)}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        </div>
+        <QuoteOptions eventType={eventType} quote={quote} selections={selections} update={update} />
 
         <aside className="lg:sticky lg:top-8 self-start rounded-md border border-gray/30 bg-white p-5 sm:p-6 font-dm-sans">
           <h3 className="text-label-big font-semibold tracking-wide uppercase text-bark mb-4">Your estimate</h3>
-          {quote ? (
-            <div aria-live="polite">
-              <ul className="space-y-2 mb-4">
-                {quote.lineItems.map((item) => (
-                  <li
-                    key={item.id}
-                    className={`flex items-baseline justify-between gap-4 text-body-extra-small ${item.emphasis ? "font-bold text-burgundy" : "text-ground"}`}
-                  >
-                    <span>
-                      {item.label}
-                      {item.detail && (
-                        <span className={`block text-label-small ${item.emphasis ? "font-bold" : "text-gray"}`}>{item.detail}</span>
-                      )}
-                    </span>
-                    <span className="tabular-nums shrink-0">{formatMoney(item.amount)}</span>
-                  </li>
-                ))}
-              </ul>
-              {!selections.barPackage && <p className="text-body-extra-small text-gray mb-4">Choose a bar package to complete your quote.</p>}
-              {quote.notes.map((note) => (
-                <p key={note} className="text-label-small text-burgundy mb-2">
-                  {note}
-                </p>
-              ))}
-              <dl className="space-y-2 border-t border-gray/30 pt-4">
-                <TotalRow label="Subtotal" amount={formatMoney(quote.subtotal)} />
-                <TotalRow label="Alcohol tax" amount={formatMoney(quote.alcoholTax)} />
-                <TotalRow label="Total" amount={formatMoney(quote.total)} strong />
-              </dl>
-            </div>
-          ) : (
-            <p className="text-body-extra-small text-gray">Fix your event details above to see your estimate.</p>
-          )}
+          <EstimateSummary quote={quote} selections={selections} />
 
           {editingSendTo ? (
             <div className="mt-6">

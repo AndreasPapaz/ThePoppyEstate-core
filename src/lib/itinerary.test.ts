@@ -7,6 +7,7 @@ import {
   formatTime,
   getBand,
   isOpen,
+  isOpenForSlot,
   OFFSETS,
   partOfDay,
   parseTourParams,
@@ -247,5 +248,45 @@ describe("partOfDay", () => {
     expect(slot("09:00")).toBe("morning"); // 11:30 AM
     expect(slot("11:00")).toBe("afternoon"); // 1:30 PM
     expect(slot("14:30")).toBe("evening"); // 5:00 PM
+  });
+});
+
+describe("staff-chosen stops", () => {
+  const picks = { before: "la-france-bakery", after: "saddle-up-at-q", attraction: "paramount-theatre" };
+
+  it("carries chosen places in the link and ignores unknown ids", () => {
+    const url = buildTourDayUrl("https://x.test", { time: "17:00", date: "2027-03-17", picks });
+    expect(url).toBe("https://x.test/tour-day?time=17:00&date=2027-03-17&before=la-france-bakery&after=saddle-up-at-q&last=paramount-theatre");
+    expect(parseTourParams(Object.fromEntries(new URL(url).searchParams)).picks).toEqual(picks);
+    expect(parseTourParams({ time: "11:00", before: "nowhere", last: "<script>" }).picks).toEqual({ before: null, after: null, attraction: null });
+    expect(parseTourParams({ time: "11:00" }).picks).toEqual({ before: null, after: null, attraction: null });
+  });
+
+  it("uses the chosen places, with labels that fit each stop", () => {
+    const { stops, availableAttractions, attraction } = buildItinerary({ ...parseTourParams({ time: "17:00", date: "2027-03-17" }), picks });
+    expect(stops.map((s) => [s.key, s.label, s.placeId])).toEqual([
+      ["before", "Sweet treat", "la-france-bakery"],
+      ["tour", "Venue tour", "venue"],
+      ["after", "Dinner", "saddle-up-at-q"],
+      ["attraction", "Theater", "paramount-theatre"],
+    ]);
+    // A chosen last stop is fixed, so the couple gets no attraction picker.
+    expect(availableAttractions).toEqual([]);
+    expect(attraction).toBe("theater");
+  });
+
+  it("picks automatically for any stop left unchosen", () => {
+    const params = parseTourParams({ time: "11:00", date: "2027-03-17" });
+    const automatic = buildItinerary(params).stops;
+    const mixed = buildItinerary({ ...params, picks: { before: null, after: "arthouse", attraction: null } }).stops;
+    expect(mixed[0].placeId).toBe(automatic[0].placeId);
+    expect(mixed[2].placeId).toBe("arthouse");
+    expect(mixed[3].placeId).toBe(automatic[3].placeId);
+  });
+
+  it("can tell staff when a chosen place looks closed", () => {
+    // Saddle Up at Q opens at 5 PM, Wednesday–Saturday.
+    expect(isOpenForSlot("saddle-up-at-q", "after", parseTourParams({ time: "17:00", date: "2027-03-17" }))).toBe(true);
+    expect(isOpenForSlot("saddle-up-at-q", "after", parseTourParams({ time: "10:00", date: "2027-03-17" }))).toBe(false);
   });
 });

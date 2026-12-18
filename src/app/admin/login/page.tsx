@@ -3,7 +3,7 @@ import { AdminLoginForm } from "@/components/AdminLoginForm";
 import { isAdmin } from "../session";
 
 export default async function AdminLoginPage() {
-  if (await isAdmin()) redirect("/admin/tour-day");
+  if (await isAdmin()) redirect("/admin");
   return (
     <section className="mx-auto w-full max-w-md px-8 py-16">
       <p className="mb-4 text-center text-label-small font-dm-sans uppercase tracking-[0.28em] text-[#435245]">Staff only</p>

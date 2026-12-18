@@ -60,7 +60,12 @@ ${lines}
 <p>The PDF quote they received is attached.</p>`;
 }
 
-export function guestQuoteHtml({ handoff, event, quote, validThrough }: QuoteEmailData): string {
+export function guestQuoteHtml({
+  handoff,
+  event,
+  quote,
+  validThrough,
+}: Pick<QuoteEmailData, "event" | "quote" | "validThrough"> & { handoff: Pick<Handoff, "firstName"> }): string {
   return `
     <p>Hi ${handoff.firstName ? escapeHtml(handoff.firstName) : "there"},</p>
     <p>Thank you for building a quote with The Poppy Estate. Your quote for ${escapeHtml(formatLongDate(event.eventDate))} is attached.</p>

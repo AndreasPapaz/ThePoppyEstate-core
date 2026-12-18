@@ -90,6 +90,24 @@ export const barPackages = [
 ] as const;
 export type BarPackageId = (typeof barPackages)[number]["id"];
 
+/**
+ * Bar add-ons only staff can quote (the admin quote builder). All are alcohol,
+ * so they're taxed, and they count toward the bar minimum.
+ */
+export const staffBarAddOns = {
+  /** Beer, Wine + Liquor only. */
+  specialtyCocktail: { label: "Specialty cocktail", perGuest: 5 },
+  /** Beer, Wine + Liquor only. */
+  customCocktail: { label: "Custom cocktail", perGuest: 15 },
+  /** Beer, Wine + Liquor only; per guest, per premium liquor. */
+  premiumLiquor: { label: "Premium liquor", perGuestPerLiquor: 5, maxLiquors: 10 },
+  /** Per guest: the lower price with an alcohol package, the higher with Non-alcoholic / BYOB. */
+  dinnerWine: { label: "Dinner wine", perGuest: { withAlcohol: 14, byob: 16 } },
+  champagneToast: { label: "Champagne toast", perGuest: { withAlcohol: 16, byob: 18 } },
+  /** Weddings only: a custom signature beer from a local craft brewery, by the beer. */
+  customBeer: { label: "Your own beer", perBeer: 15, minimum: 24, maximum: 5000 },
+} as const;
+
 /** Every bar package is raised to at least this amount, by event type. */
 export const barMinimums: Record<EventType, number> = { Wedding: 3500, "Non-wedding": 1500 };
 
@@ -98,6 +116,9 @@ export const ALCOHOL_TAX_PERCENT = 10;
 
 /** A saved quote is valid for this many days from the day it was issued. */
 export const QUOTE_VALID_DAYS = 7;
+
+/** A staff-built quote is valid this many days from issue unless staff pick a valid-through date. */
+export const STAFF_QUOTE_VALID_DAYS = 15;
 
 /**
  * After an inquiry, the visitor's browser remembers their quote estimator for

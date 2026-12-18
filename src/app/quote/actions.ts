@@ -2,13 +2,12 @@
 
 import { Resend } from "resend";
 import { z } from "zod";
-import { barPackages, type BarPackageId, type EventType } from "@/content/pricing";
-import { todayInVenueTimeZone } from "@/app/contact/schema";
 import { logBotSignal, readFormName, readHoneypotValue, readTimeTrap } from "@/lib/bot-protection";
 import { FROM_EMAIL, sendEmail, VENUE_RECIPIENTS } from "@/lib/email";
 import { guestQuoteHtml, quotePdfFilename, venueQuoteHtml, venueQuoteSubject } from "@/lib/quote/emails";
 import { readQuoteSecret, verifyHandoff } from "@/lib/quote/handoff";
-import { clampExtraHours, priceQuote, validateEvent, validateSelections, type QuoteEvent, type QuoteSelections } from "@/lib/quote/pricing";
+import { priceQuote } from "@/lib/quote/pricing";
+import { readQuoteRequest } from "@/lib/quote/quoteForm";
 import { quoteDates } from "@/lib/quote/quoteMeta";
 import { renderQuotePdf } from "@/lib/quote/QuotePdf";
 import { getRequestContext } from "@/lib/request-context";
@@ -30,37 +29,6 @@ function readSendTo(formData: FormData, inquiryEmail: string): string | null {
   if (typeof value !== "string" || value.trim() === "") return inquiryEmail;
   const parsed = sendToSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
-}
-
-/**
- * Reads only the visitor's event details and choices; any prices or totals in
- * the form are ignored and everything is priced on the server.
- */
-function readQuoteRequest(formData: FormData): { ok: true; event: QuoteEvent; selections: QuoteSelections } | { ok: false; message: string } {
-  const field = (name: string) => {
-    const value = formData.get(name);
-    return typeof value === "string" ? value.trim() : "";
-  };
-  const guestText = field("guestCount");
-  const event = {
-    eventType: field("eventType"),
-    eventDate: field("eventDate"),
-    guestCount: /^\d{1,4}$/.test(guestText) ? Number(guestText) : NaN,
-  };
-  const eventErrors = validateEvent(event, todayInVenueTimeZone());
-  if (eventErrors.length > 0) return { ok: false, message: eventErrors.join(" ") };
-
-  const barPackage = field("barPackage");
-  const selections: QuoteSelections = {
-    ceremony: field("ceremony") === "on",
-    earlyAccess: field("earlyAccess") === "on",
-    extraHours: /^\d{1,2}$/.test(field("extraHours")) ? clampExtraHours(Number(field("extraHours"))) : 0,
-    barPackage: barPackages.some((p) => p.id === barPackage) ? (barPackage as BarPackageId) : null,
-  };
-  const selectionErrors = validateSelections(selections);
-  if (selectionErrors.length > 0) return { ok: false, message: selectionErrors.join(" ") };
-
-  return { ok: true, event: { ...event, eventType: event.eventType as EventType }, selections };
 }
 
 export async function saveQuote(_prevState: SaveQuoteState, formData: FormData): Promise<SaveQuoteState> {

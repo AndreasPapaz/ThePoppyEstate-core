@@ -20,7 +20,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     return { error: "That password isn't right." };
   }
   await startAdminSession();
-  redirect("/admin/tour-day");
+  redirect("/admin");
 }
 
 export async function logout(): Promise<void> {

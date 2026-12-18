@@ -156,8 +156,8 @@ export function TourDayView({ initial }: { initial: TourParams }) {
 
   // The tour time comes from the link only; couples can't change it on the page.
   const itinerary = useMemo(
-    () => buildItinerary({ minutes: initial.minutes, date: initial.date }, attraction),
-    [initial.minutes, initial.date, attraction],
+    () => buildItinerary({ minutes: initial.minutes, date: initial.date, picks: initial.picks }, attraction),
+    [initial.minutes, initial.date, initial.picks, attraction],
   );
 
   const picker: AttractionPicker | undefined =

@@ -62,8 +62,12 @@ export type QuotePdfData = {
   quote: Quote;
   /** The event as quoted. */
   event: QuoteEvent;
-  /** Contact details from the inquiry. */
-  details: HandoffDetails;
+  /** Contact details from the inquiry; a staff quote may have none. */
+  details: Pick<HandoffDetails, "firstName" | "lastName" | "fianceName" | "fianceLastName" | "phone"> & {
+    email?: string;
+    /** Staff quotes: the name typed in "Prepared for", shown in place of the inquiry names. */
+    preparedFor?: string;
+  };
   issuedOn: IsoDate;
   validThrough: IsoDate;
 };
@@ -127,7 +131,7 @@ const itemLine = (item: LineItem) => (
 export function QuotePdf({ quote, event, details, issuedOn, validThrough }: QuotePdfData) {
   const byId = new Map(quote.lineItems.map((item) => [item.id, item]));
   const barLines = quote.lineItems.filter((i) => i.section === "bar");
-  const names = [[details.firstName, details.lastName].filter(Boolean).join(" "), [details.fianceName, details.fianceLastName].filter(Boolean).join(" ")]
+  const names = details.preparedFor || [[details.firstName, details.lastName].filter(Boolean).join(" "), [details.fianceName, details.fianceLastName].filter(Boolean).join(" ")]
     .filter(Boolean)
     .join(" & ");
 
@@ -145,7 +149,7 @@ export function QuotePdf({ quote, event, details, issuedOn, validThrough }: Quot
           <View>
             <Text style={styles.metaLabel}>PREPARED FOR</Text>
             {names && <Text>{names}</Text>}
-            <Text>{[details.email, details.phone].filter(Boolean).join(" · ")}</Text>
+            {(details.email || details.phone) && <Text>{[details.email, details.phone].filter(Boolean).join(" · ")}</Text>}
           </View>
           <View style={{ alignItems: "flex-end" }}>
             <Text>Issued {formatLongDate(issuedOn)}</Text>
@@ -155,6 +159,7 @@ export function QuotePdf({ quote, event, details, issuedOn, validThrough }: Quot
 
         <Section title="VENUE RENTAL">
           {itemLine(byId.get("venue-rental")!)}
+          {byId.has("venue-discount") && itemLine(byId.get("venue-discount")!)}
           {byId.has("holiday-fee") && itemLine(byId.get("holiday-fee")!)}
           {isWedding(event.eventType)
             ? venueAddOns.map((addOn) => {

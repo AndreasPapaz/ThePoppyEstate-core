@@ -16,6 +16,7 @@ import {
   MAX_GUESTS,
   nonWeddingRentalRates,
   seasons,
+  staffBarAddOns,
   venueAddOns,
   venueRentalRates,
   type BarPackageId,
@@ -50,6 +51,30 @@ export const emptySelections: QuoteSelections = {
   barPackage: null,
 };
 
+/** Bar add-ons only the staff quote builder offers; see `staffBarAddOns` for prices and rules. */
+export type StaffAddOns = {
+  specialtyCocktail: boolean;
+  customCocktail: boolean;
+  /** How many premium liquors, 0–staffBarAddOns.premiumLiquor.maxLiquors. */
+  premiumLiquors: number;
+  dinnerWine: boolean;
+  champagneToast: boolean;
+  /** Number of custom beers: 0, or at least the 24-beer minimum. Weddings only. */
+  customBeers: number;
+};
+
+export const emptyStaffAddOns: StaffAddOns = {
+  specialtyCocktail: false,
+  customCocktail: false,
+  premiumLiquors: 0,
+  dinnerWine: false,
+  champagneToast: false,
+  customBeers: 0,
+};
+
+/** A staff discount on the venue rental alone: a dollar amount, or a percentage of the rental. */
+export type VenueDiscount = { kind: "amount" | "percent"; value: number };
+
 export type LineItem = {
   id: string;
   section: "venue" | "bar";
@@ -78,6 +103,8 @@ export type Quote = {
   lineItems: LineItem[];
   notes: string[];
   barMinimumAdjustment: number;
+  /** Dollars taken off the venue rental (0 without a discount). */
+  venueDiscount: number;
   subtotal: number;
   alcoholTax: number;
   total: number;
@@ -149,7 +176,110 @@ function alcoholTaxOn(amount: number): number {
   return Math.floor((amount * ALCOHOL_TAX_PERCENT + 50) / 100);
 }
 
-export function priceQuote(event: QuoteEvent, selections: QuoteSelections): Quote {
+/** Problems with a staff discount; empty when it's valid. */
+export function validateDiscount(discount: VenueDiscount | null): string[] {
+  if (!discount) return [];
+  if (!Number.isFinite(discount.value) || discount.value < 0) return ["Enter a discount of 0 or more."];
+  if (discount.kind === "percent" && discount.value > 100) return ["A percentage discount can't be more than 100%."];
+  return [];
+}
+
+/** Whole dollars off the venue rental, never more than the rental itself. */
+export function venueDiscountOn(rentalAmount: number, discount: VenueDiscount | null): number {
+  if (!discount || validateDiscount(discount).length > 0) return 0;
+  const raw = discount.kind === "percent" ? (rentalAmount * discount.value) / 100 : discount.value;
+  return Math.min(rentalAmount, Math.round(raw));
+}
+
+/** "10% off the venue rental" or "$500 off the venue rental". */
+function discountDetail(discount: VenueDiscount): string {
+  return `${discount.kind === "percent" ? `${discount.value}%` : formatMoney(discount.value)} off the venue rental`;
+}
+
+/** Which staff add-ons the event and bar package allow. */
+export function staffAddOnAvailability(eventType: EventType, barPackage: BarPackageId | null) {
+  const fullBar = barPackage === "beer-wine-liquor";
+  return {
+    specialtyCocktail: fullBar,
+    customCocktail: fullBar,
+    premiumLiquor: fullBar,
+    dinnerWine: barPackage !== null,
+    champagneToast: barPackage !== null,
+    customBeer: isWedding(eventType),
+  };
+}
+
+/** Per-guest price of dinner wine or champagne toast for a bar package. */
+export function pourPrice(item: "dinnerWine" | "champagneToast", barPackage: BarPackageId): number {
+  const prices = staffBarAddOns[item].perGuest;
+  return barPackageById(barPackage).alcoholic ? prices.withAlcohol : prices.byob;
+}
+
+/** Problems with the staff add-ons; empty when they're valid. Add-ons the package doesn't allow are simply left off. */
+export function validateStaffAddOns(addOns: StaffAddOns | null): string[] {
+  if (!addOns) return [];
+  const errors: string[] = [];
+  const { premiumLiquor, customBeer } = staffBarAddOns;
+  if (!Number.isInteger(addOns.premiumLiquors) || addOns.premiumLiquors < 0 || addOns.premiumLiquors > premiumLiquor.maxLiquors) {
+    errors.push(`Enter between 0 and ${premiumLiquor.maxLiquors} premium liquors.`);
+  }
+  if (!Number.isInteger(addOns.customBeers) || addOns.customBeers < 0 || addOns.customBeers > customBeer.maximum) {
+    errors.push("Enter a whole number of custom beers.");
+  } else if (addOns.customBeers > 0 && addOns.customBeers < customBeer.minimum) {
+    errors.push(`Your own beer has a ${customBeer.minimum}-beer minimum.`);
+  }
+  return errors;
+}
+
+/** Line items for the staff add-ons the event and package allow. */
+function staffAddOnLines(event: QuoteEvent, barPackage: BarPackageId, addOns: StaffAddOns): LineItem[] {
+  if (validateStaffAddOns(addOns).length > 0) return [];
+  const guests = event.guestCount;
+  const allowed = staffAddOnAvailability(event.eventType, barPackage);
+  const perGuestLine = (id: string, label: string, perGuest: number): LineItem => ({
+    id,
+    section: "bar",
+    label,
+    detail: `${formatMoney(perGuest)} × ${guests} guests`,
+    amount: perGuest * guests,
+    taxable: true,
+  });
+  const lines: LineItem[] = [];
+  const { specialtyCocktail, customCocktail, premiumLiquor, dinnerWine, champagneToast, customBeer } = staffBarAddOns;
+  if (addOns.specialtyCocktail && allowed.specialtyCocktail) lines.push(perGuestLine("specialty-cocktail", specialtyCocktail.label, specialtyCocktail.perGuest));
+  if (addOns.customCocktail && allowed.customCocktail) lines.push(perGuestLine("custom-cocktail", customCocktail.label, customCocktail.perGuest));
+  if (addOns.premiumLiquors > 0 && allowed.premiumLiquor) {
+    const count = addOns.premiumLiquors;
+    lines.push({
+      id: "premium-liquor",
+      section: "bar",
+      label: premiumLiquor.label,
+      detail: `${formatMoney(premiumLiquor.perGuestPerLiquor)} × ${guests} guests × ${count} ${count === 1 ? "liquor" : "liquors"}`,
+      amount: premiumLiquor.perGuestPerLiquor * guests * count,
+      taxable: true,
+    });
+  }
+  if (addOns.dinnerWine && allowed.dinnerWine) lines.push(perGuestLine("dinner-wine", dinnerWine.label, pourPrice("dinnerWine", barPackage)));
+  if (addOns.champagneToast && allowed.champagneToast) lines.push(perGuestLine("champagne-toast", champagneToast.label, pourPrice("champagneToast", barPackage)));
+  if (addOns.customBeers > 0 && allowed.customBeer) {
+    lines.push({
+      id: "custom-beer",
+      section: "bar",
+      label: customBeer.label,
+      detail: `${formatMoney(customBeer.perBeer)} × ${addOns.customBeers} beers`,
+      amount: customBeer.perBeer * addOns.customBeers,
+      taxable: true,
+    });
+  }
+  return lines;
+}
+
+export function priceQuote(
+  event: QuoteEvent,
+  selections: QuoteSelections,
+  discount: VenueDiscount | null = null,
+  staffAddOns: StaffAddOns | null = null,
+): Quote {
   const guests = event.guestCount;
   const wedding = isWedding(event.eventType);
   const rental = venueRentalFor(event.eventDate, event.eventType);
@@ -167,6 +297,17 @@ export function priceQuote(event: QuoteEvent, selections: QuoteSelections): Quot
     amount: rental.amount,
     taxable: false,
   });
+  const venueDiscount = venueDiscountOn(rental.amount, discount);
+  if (discount && venueDiscount > 0) {
+    lineItems.push({
+      id: "venue-discount",
+      section: "venue",
+      label: "Venue rental discount",
+      detail: discountDetail(discount),
+      amount: -venueDiscount,
+      taxable: false,
+    });
+  }
   if (rental.holiday && wedding) {
     lineItems.push({
       id: "holiday-fee",
@@ -213,9 +354,13 @@ export function priceQuote(event: QuoteEvent, selections: QuoteSelections): Quot
       amount: packageAmount,
       taxable: pkg.alcoholic,
     });
+    // Staff add-ons count toward the bar minimum.
+    const addOnLines = staffAddOns ? staffAddOnLines(event, pkg.id, staffAddOns) : [];
+    lineItems.push(...addOnLines);
+    const barSpend = packageAmount + addOnLines.reduce((sum, item) => sum + item.amount, 0);
     const minimum = barMinimums[event.eventType];
-    if (packageAmount < minimum) {
-      barMinimumAdjustment = minimum - packageAmount;
+    if (barSpend < minimum) {
+      barMinimumAdjustment = minimum - barSpend;
       lineItems.push({
         id: "bar-minimum",
         section: "bar",
@@ -230,5 +375,5 @@ export function priceQuote(event: QuoteEvent, selections: QuoteSelections): Quot
 
   const subtotal = lineItems.reduce((sum, item) => sum + item.amount, 0);
   const alcoholTax = alcoholTaxOn(lineItems.filter((i) => i.taxable).reduce((sum, i) => sum + i.amount, 0));
-  return { venueRental: rental, lineItems, notes, barMinimumAdjustment, subtotal, alcoholTax, total: subtotal + alcoholTax };
+  return { venueRental: rental, lineItems, notes, barMinimumAdjustment, venueDiscount, subtotal, alcoholTax, total: subtotal + alcoholTax };
 }
