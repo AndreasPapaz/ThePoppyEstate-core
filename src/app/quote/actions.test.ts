@@ -109,7 +109,7 @@ describe("saveQuote", () => {
   }, 30_000);
 
   it("ignores staff-only add-ons sent from a visitor's form", async () => {
-    await saveQuote(idle, request({ specialtyCocktail: "on", dinnerWine: "on", customBeers: "100", premiumLiquors: "3" }));
+    await saveQuote(idle, request({ specialtyCocktail: "on", dinnerWine: "on", customBeers: "100", premiumLiquors: "3", outsideCatering: "on" }));
     expect(mail.sent[0].subject).toMatch(/\$16,185$/);
   }, 30_000);
 

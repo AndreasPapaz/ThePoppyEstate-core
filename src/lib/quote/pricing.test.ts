@@ -5,10 +5,12 @@ import {
   formatMoney,
   priceQuote,
   validateEvent,
+  validateAdditions,
   validateDiscount,
   validateSelections,
   validateStaffAddOns,
   venueRentalFor,
+  type CustomAddition,
   type QuoteEvent,
   type QuoteSelections,
   type StaffAddOns,
@@ -306,5 +308,59 @@ describe("staff bar add-ons", () => {
     expect(validateStaffAddOns(addOns({ customBeers: 12 }))).toEqual(["Your own beer has a 24-beer minimum."]);
     expect(validateStaffAddOns(addOns({ premiumLiquors: 11 }))).toEqual(["Enter between 0 and 10 premium liquors."]);
     expect(validateStaffAddOns(addOns({ customBeers: 24, premiumLiquors: 3 }))).toEqual([]);
+  });
+});
+
+describe("staff additions", () => {
+  const item = (overrides: Partial<CustomAddition>): CustomAddition => ({ category: "misc", description: "Extra item", price: 100, basis: "flat", ...overrides });
+  const order = select({ barPackage: "beer-wine-liquor" });
+
+  it("prices per-guest and flat items, rounding each line to whole dollars", () => {
+    const quote = priceQuote(wedding(150), order, null, null, [
+      item({ description: "Late-night snacks", price: 7.5, basis: "perGuest" }),
+      item({ description: "Photo booth", price: 850 }),
+    ]);
+    expect(quote.lineItems.filter((i) => i.section === "other").map((i) => [i.label, i.detail, i.amount, i.taxable])).toEqual([
+      ["Late-night snacks", "$7.50 × 150 guests", 1125, false],
+      ["Photo booth", undefined, 850, false],
+    ]);
+    expect(quote.subtotal).toBe(8250 + 5850 + 1125 + 850);
+    // Misc. isn't taxed.
+    expect(quote.alcoholTax).toBe(585);
+  });
+
+  it("taxes alcohol additions and counts them toward the bar minimum", () => {
+    // BYOB $15 × 100 = $1,500 plus a $1,200 keg: $800 short of $3,500.
+    const quote = priceQuote(wedding(100), select({ barPackage: "non-alcoholic" }), null, null, [item({ category: "alcohol", description: "Keg", price: 1200 })]);
+    expect(line(quote, "addition-1")).toMatchObject({ section: "bar", label: "Keg", amount: 1200, taxable: true });
+    expect(quote.barMinimumAdjustment).toBe(800);
+    expect(quote.alcoholTax).toBe(120);
+  });
+
+  it("validates each item", () => {
+    expect(validateAdditions([item({ description: " " }), item({ price: -1 }), item({ price: Number.NaN })])).toEqual([
+      "Item 1: add a description.",
+      "Item 2: enter a price of 0 or more.",
+      "Item 3: enter a price of 0 or more.",
+    ]);
+    expect(validateAdditions([item({})])).toEqual([]);
+  });
+});
+
+describe("outside catering fee", () => {
+  const catering = { ...emptyStaffAddOns, outsideCatering: true };
+
+  it("adds a flat $1,000 venue fee for any event, untaxed and never discounted", () => {
+    for (const event of [wedding(150), party(80)]) {
+      const plain = priceQuote(event, select({}), { kind: "percent", value: 50 });
+      const quote = priceQuote(event, select({}), { kind: "percent", value: 50 }, catering);
+      expect(line(quote, "outside-catering")).toMatchObject({ section: "venue", label: "Outside catering fee", amount: 1000, taxable: false });
+      expect(quote.venueDiscount).toBe(plain.venueDiscount);
+      expect(quote.total).toBe(plain.total + 1000);
+    }
+  });
+
+  it("isn't on a visitor's quote", () => {
+    expect(line(priceQuote(wedding(150), select({})), "outside-catering")).toBeUndefined();
   });
 });

@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { createStaffQuote, type StaffQuoteState } from "@/app/admin/quote/actions";
 import { todayInVenueTimeZone } from "@/app/contact/schema";
-import { eventTypes, STAFF_QUOTE_VALID_DAYS, staffBarAddOns, type BarPackageId, type EventType } from "@/content/pricing";
+import { eventTypes, OUTSIDE_CATERING_FEE, STAFF_QUOTE_VALID_DAYS, staffBarAddOns, type BarPackageId, type EventType } from "@/content/pricing";
 import { addDays, formatLongDate } from "@/lib/quote/dates";
 import {
   emptySelections,
@@ -12,14 +12,19 @@ import {
   pourPrice,
   priceQuote,
   staffAddOnAvailability,
+  MAX_ADDITION_DESCRIPTION,
+  MAX_ADDITIONS,
+  validateAdditions,
   validateDiscount,
   validateEvent,
   validateStaffAddOns,
+  type CustomAddition,
   type QuoteSelections,
   type StaffAddOns,
   type VenueDiscount,
 } from "@/lib/quote/pricing";
 import { useClientValue } from "./FormBotFields";
+import { downloadPdf } from "./downloadPdf";
 import { submitWithoutReset } from "./submitWithoutReset";
 import { EstimateSummary, fieldInput, fieldLabel, optionCard, optionLabel, optionPrice, QuoteOptions, sectionHint, sectionTitle } from "./QuoteParts";
 
@@ -35,16 +40,6 @@ function parseDiscount(kind: VenueDiscount["kind"], text: string): { discount: V
   const discount: VenueDiscount = { kind, value: Number(cleaned) };
   const errors = validateDiscount(discount);
   return errors.length > 0 ? { discount: null, error: errors.join(" ") } : { discount, error: null };
-}
-
-function downloadPdf(base64: string, filename: string) {
-  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
 }
 
 const FULL_BAR_ONLY = "With Beer, Wine + Liquor only";
@@ -141,6 +136,121 @@ function StaffAddOnOptions({
   );
 }
 
+type AdditionRow = { key: number; category: CustomAddition["category"]; description: string; priceText: string; basis: CustomAddition["basis"] };
+
+/** Same reading as the server: "$1,250.50" works; anything else is NaN. */
+function rowToAddition(row: AdditionRow): CustomAddition {
+  const text = row.priceText.trim().replace(/[$,\s]/g, "");
+  return {
+    category: row.category,
+    description: row.description.trim(),
+    price: /^\d+(\.\d{1,2})?$/.test(text) ? Number(text) : NaN,
+    basis: row.basis,
+  };
+}
+
+const rowInput =
+  "rounded-md border border-gray/30 bg-white px-2 py-2 text-body-extra-small font-dm-sans text-ground focus:outline-none focus:border-burgundy";
+
+/** Free-form lines staff add with "+": Alcohol (taxed, counts toward the bar minimum) or Misc. */
+function AdditionsEditor({
+  rows,
+  guests,
+  onChange,
+}: {
+  rows: AdditionRow[];
+  guests: number | null;
+  onChange: (rows: AdditionRow[]) => void;
+}) {
+  const nextKey = () => Math.max(0, ...rows.map((r) => r.key)) + 1;
+  const add = () => onChange([...rows, { key: nextKey(), category: "misc", description: "", priceText: "", basis: "flat" }]);
+  const change = (key: number, changes: Partial<AdditionRow>) => onChange(rows.map((r) => (r.key === key ? { ...r, ...changes } : r)));
+  const remove = (key: number) => onChange(rows.filter((r) => r.key !== key));
+
+  return (
+    <fieldset>
+      <legend className={sectionTitle}>Additions</legend>
+      <p className={sectionHint}>Anything else for this quote. Alcohol is taxed and counts toward the bar minimum; Misc. is neither.</p>
+      <div className="space-y-3">
+        {rows.map((row, i) => {
+          const item = rowToAddition(row);
+          const lineTotal =
+            Number.isFinite(item.price) && (row.basis === "flat" || guests !== null)
+              ? Math.round(row.basis === "perGuest" ? item.price * (guests ?? 0) : item.price)
+              : null;
+          return (
+            <div key={row.key} className="rounded-md border border-gray/30 bg-white p-3">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-[8rem_minmax(0,1fr)_7rem_8rem_auto] sm:items-center">
+                <select
+                  aria-label={`Item ${i + 1} category`}
+                  name="additionCategory"
+                  value={row.category}
+                  onChange={(e) => change(row.key, { category: e.target.value as AdditionRow["category"] })}
+                  className={rowInput}
+                >
+                  <option value="alcohol">Alcohol</option>
+                  <option value="misc">Misc.</option>
+                </select>
+                <input
+                  aria-label={`Item ${i + 1} description`}
+                  name="additionDescription"
+                  placeholder="Description"
+                  maxLength={MAX_ADDITION_DESCRIPTION}
+                  value={row.description}
+                  onChange={(e) => change(row.key, { description: e.target.value })}
+                  className={`${rowInput} col-span-2 sm:col-span-1`}
+                />
+                <input
+                  aria-label={`Item ${i + 1} price`}
+                  name="additionPrice"
+                  inputMode="decimal"
+                  placeholder="Price"
+                  value={row.priceText}
+                  onChange={(e) => change(row.key, { priceText: e.target.value })}
+                  className={rowInput}
+                />
+                <select
+                  aria-label={`Item ${i + 1} pricing`}
+                  name="additionBasis"
+                  value={row.basis}
+                  onChange={(e) => change(row.key, { basis: e.target.value as AdditionRow["basis"] })}
+                  className={rowInput}
+                >
+                  <option value="perGuest">Per guest</option>
+                  <option value="flat">Flat fee</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={() => remove(row.key)}
+                  aria-label={`Remove item ${i + 1}`}
+                  className="justify-self-end rounded-full px-3 py-1 text-label-medium font-dm-sans text-burgundy hover:bg-pink cursor-pointer"
+                >
+                  ×
+                </button>
+              </div>
+              {lineTotal !== null && (
+                <p className="mt-2 text-right text-label-small font-dm-sans text-gray">
+                  {row.basis === "perGuest" ? `× ${guests} guests = ` : ""}
+                  <span className="text-burgundy">{formatMoney(lineTotal)}</span>
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {rows.length < MAX_ADDITIONS && (
+        <button
+          type="button"
+          onClick={add}
+          className="mt-3 rounded-full border border-burgundy px-5 py-2 text-label-medium font-dm-sans text-burgundy transition-colors hover:bg-pink cursor-pointer"
+        >
+          + Add item
+        </button>
+      )}
+    </fieldset>
+  );
+}
+
 /**
  * The staff quote builder: event details up front, an optional client email,
  * and a discount on the venue rental and venue add-ons. Downloads the PDF or emails it to the client.
@@ -154,6 +264,7 @@ export function StaffQuoteBuilder() {
   const [discountText, setDiscountText] = useState("");
   const [selections, setSelections] = useState<QuoteSelections>(emptySelections);
   const [staffAddOns, setStaffAddOns] = useState<StaffAddOns>(emptyStaffAddOns);
+  const [additionRows, setAdditionRows] = useState<AdditionRow[]>([]);
   const [state, formAction, pending] = useActionState(createStaffQuote, initialState);
   const today = useClientValue(todayInVenueTimeZone);
 
@@ -166,9 +277,12 @@ export function StaffQuoteBuilder() {
   const eventErrors = today ? validateEvent(draft, today) : [];
   const { discount, error: discountError } = parseDiscount(discountKind, discountText);
   const addOnErrors = validateStaffAddOns(staffAddOns);
+  // Rows left completely blank are ignored (the server skips them too).
+  const additions = additionRows.filter((r) => r.description.trim() !== "" || r.priceText.trim() !== "").map(rowToAddition);
+  const additionErrors = validateAdditions(additions);
   const quote =
-    started && eventErrors.length === 0 ? priceQuote({ ...draft, eventType: eventType as EventType }, selections, discount, staffAddOns) : null;
-  const ready = quote !== null && selections.barPackage !== null && !discountError && addOnErrors.length === 0;
+    started && eventErrors.length === 0 ? priceQuote({ ...draft, eventType: eventType as EventType }, selections, discount, staffAddOns, additions) : null;
+  const ready = quote !== null && selections.barPackage !== null && !discountError && addOnErrors.length === 0 && additionErrors.length === 0;
   const update = (changes: Partial<QuoteSelections>) => setSelections((current) => ({ ...current, ...changes }));
 
   return (
@@ -311,6 +425,23 @@ export function StaffQuoteBuilder() {
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0 space-y-10">
             <QuoteOptions eventType={eventType} quote={quote} selections={selections} update={update} />
+            <fieldset>
+              <legend className={sectionTitle}>Staff fees</legend>
+              <label className={optionCard}>
+                <input
+                  type="checkbox"
+                  name="outsideCatering"
+                  checked={staffAddOns.outsideCatering}
+                  onChange={(e) => setStaffAddOns((current) => ({ ...current, outsideCatering: e.target.checked }))}
+                  className="mt-1.5 accent-burgundy"
+                />
+                <span>
+                  <span className={`block ${optionLabel}`}>Outside catering</span>
+                  <span className="block text-body-extra-small font-dm-sans text-gray">Flat fee when the couple brings their own caterer. Not taxed or discounted.</span>
+                </span>
+                <span className={optionPrice}>{formatMoney(OUTSIDE_CATERING_FEE)}</span>
+              </label>
+            </fieldset>
             <StaffAddOnOptions
               eventType={eventType}
               barPackage={selections.barPackage}
@@ -320,6 +451,12 @@ export function StaffQuoteBuilder() {
             {addOnErrors.length > 0 && (
               <p role="alert" className="-mt-6 text-body-extra-small font-dm-sans text-burgundy">
                 {addOnErrors.join(" ")}
+              </p>
+            )}
+            <AdditionsEditor rows={additionRows} guests={Number.isFinite(draft.guestCount) ? draft.guestCount : null} onChange={setAdditionRows} />
+            {additionErrors.length > 0 && (
+              <p role="alert" className="-mt-6 text-body-extra-small font-dm-sans text-burgundy">
+                {additionErrors.join(" ")}
               </p>
             )}
           </div>

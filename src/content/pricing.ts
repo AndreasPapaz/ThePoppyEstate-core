@@ -90,6 +90,9 @@ export const barPackages = [
 ] as const;
 export type BarPackageId = (typeof barPackages)[number]["id"];
 
+/** Staff quotes only: a flat fee when the couple brings an outside caterer. Any event type; not taxed or discounted. */
+export const OUTSIDE_CATERING_FEE = 1000;
+
 /**
  * Bar add-ons only staff can quote (the admin quote builder). All are alcohol,
  * so they're taxed, and they count toward the bar minimum.

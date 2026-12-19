@@ -6,7 +6,15 @@ import { STAFF_QUOTE_VALID_DAYS } from "@/content/pricing";
 import { FROM_EMAIL, sendEmail } from "@/lib/email";
 import { toDayNumber, type IsoDate } from "@/lib/quote/dates";
 import { guestQuoteHtml, quotePdfFilename } from "@/lib/quote/emails";
-import { priceQuote, validateDiscount, validateStaffAddOns, type StaffAddOns, type VenueDiscount } from "@/lib/quote/pricing";
+import {
+  priceQuote,
+  validateAdditions,
+  validateDiscount,
+  validateStaffAddOns,
+  type CustomAddition,
+  type StaffAddOns,
+  type VenueDiscount,
+} from "@/lib/quote/pricing";
 import { quoteDates } from "@/lib/quote/quoteMeta";
 import { readQuoteRequest } from "@/lib/quote/quoteForm";
 import { renderQuotePdf } from "@/lib/quote/QuotePdf";
@@ -51,6 +59,26 @@ function readCount(formData: FormData, name: string): number {
   return /^\d{1,5}$/.test(text) ? Number(text) : NaN;
 }
 
+/** The Additions rows: parallel lists of category, description, price and basis. Unreadable prices become NaN (caught by validation). */
+function readAdditions(formData: FormData): CustomAddition[] {
+  const list = (name: string) => formData.getAll(name).map((v) => (typeof v === "string" ? v : ""));
+  const descriptions = list("additionDescription");
+  const categories = list("additionCategory");
+  const prices = list("additionPrice");
+  const bases = list("additionBasis");
+  const rows = descriptions.map((description, i) => ({ description: description.trim(), priceText: (prices[i] ?? "").trim(), i }));
+  // Rows left completely blank are ignored.
+  return rows.filter((r) => r.description !== "" || r.priceText !== "").map(({ description, i }) => {
+    const priceText = (prices[i] ?? "").trim().replace(/[$,\s]/g, "");
+    return {
+      category: categories[i] === "alcohol" ? "alcohol" : "misc",
+      description,
+      price: /^\d+(\.\d{1,2})?$/.test(priceText) ? Number(priceText) : NaN,
+      basis: bases[i] === "perGuest" ? "perGuest" : "flat",
+    };
+  });
+}
+
 function readStaffAddOns(formData: FormData): StaffAddOns {
   const on = (name: string) => formData.get(name) === "on";
   return {
@@ -60,6 +88,7 @@ function readStaffAddOns(formData: FormData): StaffAddOns {
     dinnerWine: on("dinnerWine"),
     champagneToast: on("champagneToast"),
     customBeers: readCount(formData, "customBeers"),
+    outsideCatering: on("outsideCatering"),
   };
 }
 
@@ -77,6 +106,9 @@ export async function createStaffQuote(_prev: StaffQuoteState, formData: FormDat
   const staffAddOns = readStaffAddOns(formData);
   const addOnErrors = validateStaffAddOns(staffAddOns);
   if (addOnErrors.length > 0) return { status: "error", message: addOnErrors.join(" ") };
+  const additions = readAdditions(formData);
+  const additionErrors = validateAdditions(additions);
+  if (additionErrors.length > 0) return { status: "error", message: additionErrors.join(" ") };
 
   const rawEmail = formData.get("email");
   const emailText = typeof rawEmail === "string" ? rawEmail.trim() : "";
@@ -96,7 +128,7 @@ export async function createStaffQuote(_prev: StaffQuoteState, formData: FormDat
   const validThrough = valid.date;
 
   const { event, selections } = read;
-  const quote = priceQuote(event, selections, discount.discount, staffAddOns);
+  const quote = priceQuote(event, selections, discount.discount, staffAddOns, additions);
   const filename = quotePdfFilename(event.eventDate);
 
   let pdf: Buffer;

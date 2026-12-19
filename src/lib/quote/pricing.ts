@@ -14,6 +14,7 @@ import {
   isWedding,
   MAX_EXTRA_HOURS,
   MAX_GUESTS,
+  OUTSIDE_CATERING_FEE,
   nonWeddingRentalRates,
   seasons,
   staffBarAddOns,
@@ -61,7 +62,50 @@ export type StaffAddOns = {
   champagneToast: boolean;
   /** Number of custom beers: 0, or at least the 24-beer minimum. Weddings only. */
   customBeers: number;
+  /** The flat outside catering fee (a venue fee, not a bar add-on). */
+  outsideCatering: boolean;
 };
+
+/** A line staff type in themselves under "Additions". */
+export type CustomAddition = {
+  /** Alcohol is taxed and counts toward the bar minimum; Misc. is neither. */
+  category: "alcohol" | "misc";
+  description: string;
+  /** Dollars, cents allowed; each line is rounded to whole dollars. */
+  price: number;
+  /** Price per guest, or a flat fee. */
+  basis: "perGuest" | "flat";
+};
+
+export const MAX_ADDITIONS = 25;
+export const MAX_ADDITION_DESCRIPTION = 100;
+const MAX_ADDITION_PRICE = 1_000_000;
+
+/** Problems with the staff additions; empty when they're all valid. */
+export function validateAdditions(additions: CustomAddition[]): string[] {
+  const errors: string[] = [];
+  if (additions.length > MAX_ADDITIONS) errors.push(`Add at most ${MAX_ADDITIONS} items.`);
+  additions.forEach((item, i) => {
+    const n = `Item ${i + 1}`;
+    if (item.description.trim() === "") errors.push(`${n}: add a description.`);
+    else if (item.description.length > MAX_ADDITION_DESCRIPTION) errors.push(`${n}: keep the description under ${MAX_ADDITION_DESCRIPTION} characters.`);
+    if (!Number.isFinite(item.price) || item.price < 0 || item.price > MAX_ADDITION_PRICE) errors.push(`${n}: enter a price of 0 or more.`);
+  });
+  return errors;
+}
+
+function additionLine(item: CustomAddition, index: number, guests: number): LineItem {
+  const perGuest = item.basis === "perGuest";
+  const priceText = Number.isInteger(item.price) ? formatMoney(item.price) : `$${item.price.toFixed(2)}`;
+  return {
+    id: `addition-${index + 1}`,
+    section: item.category === "alcohol" ? "bar" : "other",
+    label: item.description.trim(),
+    detail: perGuest ? `${priceText} × ${guests} guests` : undefined,
+    amount: Math.round(perGuest ? item.price * guests : item.price),
+    taxable: item.category === "alcohol",
+  };
+}
 
 export const emptyStaffAddOns: StaffAddOns = {
   specialtyCocktail: false,
@@ -70,6 +114,7 @@ export const emptyStaffAddOns: StaffAddOns = {
   dinnerWine: false,
   champagneToast: false,
   customBeers: 0,
+  outsideCatering: false,
 };
 
 /**
@@ -81,7 +126,8 @@ export type VenueDiscount = { kind: "amount" | "percent"; value: number };
 
 export type LineItem = {
   id: string;
-  section: "venue" | "bar";
+  /** "other": staff's Misc. additions. */
+  section: "venue" | "bar" | "other";
   label: string;
   /** e.g. "$39 × 150 guests". */
   detail?: string;
@@ -286,6 +332,7 @@ export function priceQuote(
   selections: QuoteSelections,
   discount: VenueDiscount | null = null,
   staffAddOns: StaffAddOns | null = null,
+  additions: CustomAddition[] = [],
 ): Quote {
   const guests = event.guestCount;
   const wedding = isWedding(event.eventType);
@@ -338,6 +385,10 @@ export function priceQuote(
     }
   }
 
+  if (staffAddOns?.outsideCatering) {
+    lineItems.push({ id: "outside-catering", section: "venue", label: "Outside catering fee", amount: OUTSIDE_CATERING_FEE, taxable: false });
+  }
+
   // The discount covers the venue rental and the wedding venue add-ons only.
   const discountedAddOns = wedding ? venueAddOns.filter((addOn) => selections[addOn.id]) : [];
   const discountable = rental.amount + discountedAddOns.reduce((sum, addOn) => sum + addOn.price, 0);
@@ -353,7 +404,11 @@ export function priceQuote(
     });
   }
 
+  const additionLines = validateAdditions(additions).length === 0 ? additions.map((item, i) => additionLine(item, i, guests)) : [];
+  const alcoholAdditions = additionLines.filter((line) => line.section === "bar");
+
   let barMinimumAdjustment = 0;
+  if (!selections.barPackage) lineItems.push(...alcoholAdditions);
   if (selections.barPackage) {
     const pkg = barPackageById(selections.barPackage);
     const packageAmount = pkg.perGuest * guests;
@@ -365,8 +420,8 @@ export function priceQuote(
       amount: packageAmount,
       taxable: pkg.alcoholic,
     });
-    // Staff add-ons count toward the bar minimum.
-    const addOnLines = staffAddOns ? staffAddOnLines(event, pkg.id, staffAddOns) : [];
+    // Staff add-ons and alcohol additions count toward the bar minimum.
+    const addOnLines = [...(staffAddOns ? staffAddOnLines(event, pkg.id, staffAddOns) : []), ...alcoholAdditions];
     lineItems.push(...addOnLines);
     const barSpend = packageAmount + addOnLines.reduce((sum, item) => sum + item.amount, 0);
     const minimum = barMinimums[event.eventType];
@@ -383,6 +438,8 @@ export function priceQuote(
       });
     }
   }
+
+  lineItems.push(...additionLines.filter((line) => line.section === "other"));
 
   const subtotal = lineItems.reduce((sum, item) => sum + item.amount, 0);
   const alcoholTax = alcoholTaxOn(lineItems.filter((i) => i.taxable).reduce((sum, i) => sum + i.amount, 0));

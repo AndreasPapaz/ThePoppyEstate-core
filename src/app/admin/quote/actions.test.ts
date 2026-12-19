@@ -82,6 +82,40 @@ describe("createStaffQuote", () => {
     expect(mail.sent[0].html).toContain("$19,716");
   }, 30_000);
 
+  it("prices additions on the server", async () => {
+    const formData = request({ intent: "email", email: "pat@example.com" });
+    for (const [category, description, price, basis] of [
+      ["misc", "Photo booth", "$850", "flat"],
+      ["alcohol", "Whiskey tasting", "12.50", "perGuest"],
+    ]) {
+      formData.append("additionCategory", category);
+      formData.append("additionDescription", description);
+      formData.append("additionPrice", price);
+      formData.append("additionBasis", basis);
+    }
+    expect((await createStaffQuote(idle, formData)).status).toBe("success");
+    // $16,185 + $850 + $1,875 whiskey with $188 alcohol tax (10%, rounded).
+    expect(mail.sent[0].html).toContain("$19,098");
+  }, 30_000);
+
+  it("rejects an addition without a description", async () => {
+    const formData = request();
+    formData.append("additionCategory", "misc");
+    formData.append("additionDescription", "");
+    formData.append("additionPrice", "100");
+    formData.append("additionBasis", "flat");
+    expect(await createStaffQuote(idle, formData)).toEqual({ status: "error", message: "Item 1: add a description." });
+    // A completely blank row is just ignored.
+    const blank = request();
+    for (const [name, value] of [["additionCategory", "misc"], ["additionDescription", ""], ["additionPrice", ""], ["additionBasis", "flat"]]) blank.append(name, value);
+    expect((await createStaffQuote(idle, blank)).status).toBe("success");
+  });
+
+  it("adds the outside catering fee", async () => {
+    await createStaffQuote(idle, request({ intent: "email", email: "pat@example.com", outsideCatering: "on" }));
+    expect(mail.sent[0].html).toContain("$17,185");
+  }, 30_000);
+
   it("enforces the 24-beer minimum", async () => {
     expect(await createStaffQuote(idle, request({ customBeers: "6" }))).toEqual({ status: "error", message: "Your own beer has a 24-beer minimum." });
   });

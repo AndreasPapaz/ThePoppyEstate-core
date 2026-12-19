@@ -10,7 +10,7 @@ import type { HandoffDetails } from "./handoff";
 import { formatMoney, type LineItem, type Quote, type QuoteEvent } from "./pricing";
 
 /** Fonts and logo are read from disk; next.config.ts traces this folder into the server bundle. */
-const ASSETS = path.join(process.cwd(), "src/lib/quote/assets");
+export const ASSETS = path.join(process.cwd(), "src/lib/quote/assets");
 
 Font.register({
   family: "DM Sans",
@@ -22,7 +22,7 @@ Font.register({
 // Keep words whole; react-pdf hyphenates by default.
 Font.registerHyphenationCallback((word) => [word]);
 
-const color = {
+export const color = {
   page: "#fdfbf3",
   green: "#435245",
   brown: "#9a7d62",
@@ -31,7 +31,7 @@ const color = {
   rule: "#b9b9b0",
 };
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   page: { backgroundColor: color.page, paddingVertical: 26, paddingHorizontal: 44, fontFamily: "DM Sans", fontSize: 9.5, color: color.text },
   logo: { width: 92, alignSelf: "center", marginBottom: 10 },
   rule: { borderBottomWidth: 1, borderBottomColor: color.rule },
@@ -81,7 +81,7 @@ export function quoteHeading(event: Pick<QuoteEvent, "eventType" | "eventDate" |
 /** Details up to this length ("$15 × 150 guests") sit on the line itself; longer ones go underneath. */
 const INLINE_DETAIL_MAX = 22;
 
-function Line({ label, amount, detail, bold = false }: { label: string; amount: string; detail?: string; bold?: boolean }) {
+export function Line({ label, amount, detail, bold = false }: { label: string; amount: string; detail?: string; bold?: boolean }) {
   const inline = detail && detail.length <= INLINE_DETAIL_MAX;
   return (
     <View wrap={false}>
@@ -108,7 +108,7 @@ function Placeholder({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Section({ title, footnotes = [], children }: { title: string; footnotes?: string[]; children: React.ReactNode }) {
+export function Section({ title, footnotes = [], children }: { title: string; footnotes?: string[]; children: React.ReactNode }) {
   return (
     <View style={styles.section} wrap={false}>
       <View style={styles.sectionTitleCol}>
@@ -131,6 +131,7 @@ const itemLine = (item: LineItem) => (
 export function QuotePdf({ quote, event, details, issuedOn, validThrough }: QuotePdfData) {
   const byId = new Map(quote.lineItems.map((item) => [item.id, item]));
   const barLines = quote.lineItems.filter((i) => i.section === "bar");
+  const otherLines = quote.lineItems.filter((i) => i.section === "other");
   const names = details.preparedFor || [[details.firstName, details.lastName].filter(Boolean).join(" "), [details.fianceName, details.fianceLastName].filter(Boolean).join(" ")]
     .filter(Boolean)
     .join(" & ");
@@ -166,12 +167,15 @@ export function QuotePdf({ quote, event, details, issuedOn, validThrough }: Quot
                 return item ? itemLine(item) : <Placeholder key={addOn.id} label={addOn.label} value="Not added" />;
               })
             : byId.has("extra-hours") && itemLine(byId.get("extra-hours")!)}
+          {byId.has("outside-catering") && itemLine(byId.get("outside-catering")!)}
           {byId.has("venue-discount") && itemLine(byId.get("venue-discount")!)}
         </Section>
 
         <Section title="BEVERAGE PACKAGE" footnotes={[`${formatMoney(barMinimums[event.eventType])} minimum`]}>
           {barLines.map(itemLine)}
         </Section>
+
+        {otherLines.length > 0 && <Section title="ADDITIONAL ITEMS">{otherLines.map(itemLine)}</Section>}
 
         <Section title="TOTAL">
           <Line label="Subtotal" amount={formatMoney(quote.subtotal)} bold />

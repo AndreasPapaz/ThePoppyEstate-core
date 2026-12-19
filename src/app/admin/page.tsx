@@ -9,6 +9,11 @@ const tools = [
     description: "Price an event with an optional discount, then download the PDF or email it to the client.",
   },
   {
+    href: "/admin/mfco",
+    title: "MF+Co. Quote Builder",
+    description: "Price a Moveable Feast + Co. catering menu for a guest count, then download the PDF.",
+  },
+  {
     href: "/admin/tour-day",
     title: "Create an itinerary",
     description: "Make a couple's tour-day itinerary link to send before their tour.",
