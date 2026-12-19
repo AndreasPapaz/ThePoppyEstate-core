@@ -9,6 +9,7 @@ const pages: { path: string; priority: number }[] = [
   { path: "/vw", priority: 0.7 },
   { path: "/promo-inquire", priority: 0.6 },
   { path: "/silent-auction", priority: 0.5 },
+  { path: "/thepoppypromise", priority: 0.6 },
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
