@@ -12,7 +12,7 @@ export type ServiceStyle = "buffet" | "plated";
 
 export type MfcoSelections = {
   service: ServiceStyle;
-  /** Plated salad with buffet service; ignored for plated service. */
+  /** Plated salad upgrade, with either service. */
   platedSalad: boolean;
   appetizers: string[];
   /** Stationary appetizers (the menu's "enhancements"). */
@@ -43,6 +43,9 @@ export const emptyMfcoSelections: MfcoSelections = {
 };
 
 export type MfcoSection = "dinner" | "appetizers" | "stations" | "desserts";
+
+/** Section order on the estimate PDF: appetizers first, then dinner, then desserts. */
+export const mfcoPdfSectionOrder: MfcoSection[] = ["appetizers", "stations", "dinner", "desserts"];
 
 export type MfcoLine = {
   id: string;
@@ -149,7 +152,7 @@ export function priceMfco(guests: number, selections: MfcoSelections): MfcoQuote
     if (entree) add(mfcoLineIds.entree, "dinner", entree.name, entree.price);
   }
   if (selections.service === "plated") add(mfcoLineIds.plated, "dinner", "Plated dinner service", mfcoService.platedUpgrade);
-  else if (selections.platedSalad) add(mfcoLineIds.platedSalad, "dinner", "Plated salad", mfcoService.platedSaladUpgrade);
+  if (selections.platedSalad) add(mfcoLineIds.platedSalad, "dinner", "Plated salad", mfcoService.platedSaladUpgrade);
 
   for (const id of selections.appetizers) {
     const item = byId(passedAppetizers, id)!;
@@ -165,6 +168,12 @@ export function priceMfco(guests: number, selections: MfcoSelections): MfcoQuote
 
   const total = lines.reduce((sum, line) => sum + line.amount, 0);
   return { lines, total, perGuest: guests > 0 ? Math.round(total / guests) : 0 };
+}
+
+/** The service line on the estimate, e.g. "Plated, with a plated salad". */
+export function mfcoServiceLabel(selections: Pick<MfcoSelections, "service" | "platedSalad">): string {
+  const service = selections.service === "plated" ? "Plated" : "Buffet";
+  return selections.platedSalad ? `${service}, with a plated salad` : service;
 }
 
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chosenEntrees, emptyMfcoSelections, formatCents, mfcoLineDetail, platedEntreeCounts, priceMfco, validateMfco, type MfcoSelections } from "./pricing";
+import { chosenEntrees, emptyMfcoSelections, formatCents, mfcoLineDetail, mfcoPdfSectionOrder, mfcoServiceLabel, platedEntreeCounts, priceMfco, validateMfco, type MfcoSelections } from "./pricing";
 
 const menu = (changes: Partial<MfcoSelections>): MfcoSelections => ({ ...emptyMfcoSelections, ...changes });
 const amounts = (guests: number, selections: MfcoSelections) => priceMfco(guests, selections).lines.map((l) => [l.id, l.quantity, l.amount]);
@@ -36,9 +36,27 @@ describe("MF+Co. pricing", () => {
     ]);
   });
 
-  it("adds the plated salad only to buffet service", () => {
+  it("adds the plated salad to either service", () => {
     expect(amounts(100, menu({ platedSalad: true }))).toEqual([["plated-salad", 100, 40_000]]);
-    expect(amounts(100, menu({ service: "plated", platedSalad: true }))).toEqual([["plated-service", 100, 80_000]]);
+    expect(amounts(100, menu({ service: "plated", platedSalad: true }))).toEqual([
+      ["plated-service", 100, 80_000],
+      ["plated-salad", 100, 40_000],
+    ]);
+    expect(amounts(100, menu({ service: "plated", platedSalad: true, quantities: { "plated-salad": 60 } }))).toEqual([
+      ["plated-service", 100, 80_000],
+      ["plated-salad", 60, 24_000],
+    ]);
+  });
+
+  it("orders the estimate with appetizers first, then dinner, then desserts", () => {
+    expect(mfcoPdfSectionOrder).toEqual(["appetizers", "stations", "dinner", "desserts"]);
+  });
+
+  it("names the service on the estimate", () => {
+    expect(mfcoServiceLabel(menu({}))).toBe("Buffet");
+    expect(mfcoServiceLabel(menu({ platedSalad: true }))).toBe("Buffet, with a plated salad");
+    expect(mfcoServiceLabel(menu({ service: "plated" }))).toBe("Plated");
+    expect(mfcoServiceLabel(menu({ service: "plated", platedSalad: true }))).toBe("Plated, with a plated salad");
   });
 
   it("keeps cents", () => {
