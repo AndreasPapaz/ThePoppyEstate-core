@@ -3,6 +3,8 @@
 When someone books a tour in Calendly, the webhook (`src/app/api/calendly/webhook/route.ts`)
 emails them their `/tour-day` itinerary link and then adds a row to a Google Sheet through a
 Google Apps Script web app bound to that sheet. Reschedules add a new row marked "Yes".
+Phone Number comes from a Calendly booking question with "phone" in it, else the
+text-reminder number; it's blank if the invitee gave neither.
 
 If `TOUR_SHEET_URL` / `TOUR_SHEET_SECRET` aren't set, emails still go out and nothing is logged.
 If the sheet append fails, the webhook returns 502 so Calendly retries; the email isn't sent twice
@@ -12,7 +14,7 @@ If the sheet append fails, the webhook returns 502 so Calendly retries; the emai
 
 1. Create a Google Sheet (e.g. "Tour Bookings") with these headers in row 1 of the first tab:
 
-   | Booked At | Name | Email | Tour Date | Tour Time | Itinerary Link | Rescheduled | Calendly Invitee |
+   | Booked At | Name | Email | Phone Number | Tour Date | Tour Time | Itinerary Link | Rescheduled | Calendly Invitee |
 
 2. In the sheet: **Extensions → Apps Script**. Replace the contents of `Code.gs` with
    the script below and save.
@@ -40,7 +42,7 @@ so the URL stays the same.
 ## Apps Script (`Code.gs`)
 
 ```js
-const COLUMNS = ["bookedAt", "name", "email", "tourDate", "tourTime", "itineraryLink", "rescheduled", "inviteeUri"];
+const COLUMNS = ["bookedAt", "name", "email", "phone", "tourDate", "tourTime", "itineraryLink", "rescheduled", "inviteeUri"];
 const INVITEE_COLUMN = COLUMNS.indexOf("inviteeUri") + 1;
 
 function doPost(e) {

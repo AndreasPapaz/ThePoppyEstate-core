@@ -75,6 +75,7 @@ export async function POST(request: Request): Promise<Response> {
       bookedAt: new Date().toISOString(),
       name: booking.name,
       email: booking.email,
+      phone: booking.phone,
       tourDate: booking.date,
       tourTime: formatTime(tour.minutes),
       itineraryLink: link,

@@ -5,6 +5,7 @@ const row: TourSheetRow = {
   bookedAt: "2026-12-20T15:00:00.000Z",
   name: "Isabelle Piotrowski",
   email: "isabelle@example.com",
+  phone: "+1 630-555-0100",
   tourDate: "2026-12-27",
   tourTime: "11:00 AM",
   itineraryLink: "https://www.thepoppyestate.com/tour-day?time=11:00&date=2026-12-27&names=Isabelle%20Piotrowski",

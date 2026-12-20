@@ -65,6 +65,7 @@ describe("parseTourBooking", () => {
       name: "Sam & Alex",
       eventTypeUri: "https://api.calendly.com/event_types/TOUR",
       rescheduled: false,
+      phone: "",
       date: "2029-12-12",
       time: "12:00",
     });
@@ -73,6 +74,18 @@ describe("parseTourBooking", () => {
   it("flags reschedules", () => {
     const b = parseTourBooking(webhook({ old_invitee: "https://api.calendly.com/scheduled_events/EV0/invitees/INV0" }));
     expect(b?.rescheduled).toBe(true);
+  });
+
+  it("reads the phone from a phone question, else the text-reminder number", () => {
+    const qa = [
+      { question: "Wedding date?", answer: "June 2028", position: 0 },
+      { question: "Phone Number", answer: " +1 630-555-0100 ", position: 1 },
+    ];
+    expect(parseTourBooking(webhook({ questions_and_answers: qa, text_reminder_number: "+1 312-555-0199" }))?.phone).toBe(
+      "+1 630-555-0100",
+    );
+    expect(parseTourBooking(webhook({ text_reminder_number: "+1 312-555-0199" }))?.phone).toBe("+1 312-555-0199");
+    expect(parseTourBooking(webhook({ questions_and_answers: [], text_reminder_number: null }))?.phone).toBe("");
   });
 
   it("ignores other events and malformed bodies", () => {

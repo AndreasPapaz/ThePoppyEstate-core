@@ -41,6 +41,12 @@ const inviteeCreatedSchema = z.object({
     email: z.email(),
     name: z.string(),
     old_invitee: z.string().nullish(),
+    // Optional extras: a bad shape here shouldn't drop the booking.
+    text_reminder_number: z.string().nullish().catch(null),
+    questions_and_answers: z
+      .array(z.object({ question: z.string(), answer: z.string().nullish() }))
+      .nullish()
+      .catch(null),
     scheduled_event: z.object({
       start_time: z.iso.datetime({ offset: true }),
       event_type: z.string(),
@@ -54,6 +60,8 @@ export type TourBooking = {
   email: string;
   name: string;
   eventTypeUri: string;
+  /** From a booking question about phone, else the text-reminder number; "" if neither. */
+  phone: string;
   /** True when this booking replaces an earlier one (a reschedule). */
   rescheduled: boolean;
   /** Tour start in venue time: "HH:MM" and "YYYY-MM-DD". */
@@ -93,6 +101,11 @@ export function parseTourBooking(body: unknown): TourBooking | null {
     name: payload.name.trim(),
     eventTypeUri: payload.scheduled_event.event_type,
     rescheduled: Boolean(payload.old_invitee),
+    phone: (
+      payload.questions_and_answers?.find((qa) => /phone/i.test(qa.question) && qa.answer?.trim())?.answer ??
+      payload.text_reminder_number ??
+      ""
+    ).trim(),
     ...toVenueLocal(payload.scheduled_event.start_time),
   };
 }

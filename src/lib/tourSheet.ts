@@ -3,6 +3,7 @@ export type TourSheetRow = {
   bookedAt: string;
   name: string;
   email: string;
+  phone: string;
   /** "YYYY-MM-DD", venue time. */
   tourDate: string;
   /** e.g. "11:00 AM", venue time. */
