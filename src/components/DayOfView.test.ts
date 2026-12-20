@@ -39,3 +39,15 @@ describe("view-only day-of page", () => {
     expect(page).toContain("ev=18:00~15~Hora");
   });
 });
+
+describe("view-only page and staff content", () => {
+  it("never shows staff-only events, rows, notes or staff notes, even when handed them", () => {
+    const staff = parseDayOfParams(
+      { sev: ["18:00~0~staff~Flip room", "18:10~0~all~Photo booth"], vis: "cake~staff", rn: "entrees~Ashley: prep gifts", snotes: "Gate code", notes: "Shuttle at 11:15pm" },
+      "staff",
+    );
+    const page = renderToStaticMarkup(createElement(DayOfView, { choices: staff }));
+    for (const text of ["Flip room", "Cake cutting", "Ashley", "Gate code"]) expect(page).not.toContain(text);
+    for (const text of ["Photo booth", "Shuttle at 11:15pm"]) expect(page).toContain(text);
+  });
+});

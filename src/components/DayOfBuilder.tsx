@@ -23,6 +23,15 @@ import {
   MAX_DESCRIPTION,
   MAX_EVENTS,
   MAX_EVENT_DURATION,
+  MAX_NOTES,
+  MAX_ROW_NOTE,
+  MAX_STAFF_EVENTS,
+  MAX_STAFF_EVENT_DURATION,
+  coupleChoices,
+  formatLength,
+  lengthOptions,
+  shiftTimeline,
+  type Audience,
   TIME_STEP,
   accessOptions,
   buildDayOfQuery,
@@ -62,7 +71,8 @@ const primaryButton = `${buttonClass} bg-[#435245] text-white hover:bg-burgundy`
 const secondaryButton = `${buttonClass} border border-[#435245]/40 ${green} hover:border-[#435245]`;
 const smallButton = `rounded-full border border-[#435245]/30 px-3 py-1 text-body-extra-small font-dm-sans ${green} hover:border-[#435245] ${focusRing}`;
 
-const durationOptions = Array.from({ length: MAX_EVENT_DURATION / TIME_STEP + 1 }, (_, i) => i * TIME_STEP);
+const durationOptions = (max: number) => Array.from({ length: max / TIME_STEP + 1 }, (_, i) => i * TIME_STEP);
+const tagClass = "ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-label-small font-dm-sans uppercase tracking-[0.12em]";
 
 // ─── Copy ────────────────────────────────────────────────────────────────────
 
@@ -76,15 +86,17 @@ const copy = {
   dancing: (m: number) => `${formatDuration(m)} of open dancing`,
   shortDancing: (m: number) =>
     `That leaves only ${formatDuration(m)} of dancing. Talk to us about extending your event if you’d like more time on the dance floor.`,
-  rejection: (reason: RejectionReason, endLabel: string) =>
+  rejection: (reason: RejectionReason, endLabel: string, length: number) =>
     reason === "after-end"
       ? `That’s after your party ends at ${endLabel}.`
-      : `That doesn’t fit in a ${EVENT_HOURS}-hour event. Try a shorter length, or talk to us about adding time.`,
-  estimate: `Estimated ${EVENT_HOURS}-hour event`,
-  limit: `You’ve added the most moments we can show (${MAX_EVENTS}).`,
+      : `That doesn’t fit in a ${formatLength(length)} event. Try a shorter length, or talk to us about adding time.`,
+  estimate: (length: number) => `Estimated ${formatLength(length)} event`,
+  limit: (staff: boolean) =>
+    staff ? `You’ve added the most events we can show (${MAX_STAFF_EVENTS}).` : `You’ve added the most moments we can show (${MAX_EVENTS}).`,
 };
 
-const durationLabel = (m: number) => (m === 0 ? "No set length (a note)" : `${m} minutes`);
+const durationLabel = (m: number) => (m === 0 ? "No set length (a note)" : m < 60 ? `${m} minutes` : formatDuration(m).replace(/ 0m$/, ""));
+void EVENT_HOURS;
 
 // ─── Small pieces ────────────────────────────────────────────────────────────
 
@@ -127,7 +139,7 @@ function Pills<T extends string | number>({
   );
 }
 
-type EventDraft = { description: string; time: string; duration: number };
+type EventDraft = { description: string; time: string; duration: number; visibility: "all" | "staff"; note: string };
 
 /** Form for adding or editing a custom event. Returns the event via onSubmit. */
 function EventForm({
@@ -138,6 +150,8 @@ function EventForm({
   onSubmit,
   onCancel,
   dragHandle,
+  staffEvent = false,
+  showNote = false,
 }: {
   initial: EventDraft;
   submitLabel: string;
@@ -146,6 +160,10 @@ function EventForm({
   onSubmit: (draft: EventDraft) => void;
   onCancel?: () => void;
   dragHandle?: (draft: EventDraft) => ReactNode;
+  /** A staff event: longer lengths, and a choice of who sees it. */
+  staffEvent?: boolean;
+  /** Show the staff note field (staff page only). */
+  showNote?: boolean;
 }) {
   const id = useId();
   const [draft, setDraft] = useState(initial);
@@ -172,7 +190,7 @@ function EventForm({
           className={inputClass}
         />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={`grid gap-4 ${staffEvent ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         <div>
           <label htmlFor={`${id}-time`} className={labelClass}>
             Time
@@ -194,18 +212,43 @@ function EventForm({
           <select
             id={`${id}-dur`}
             value={draft.duration}
-            disabled={disabled}
+            disabled={disabled || (staffEvent && draft.visibility === "staff")}
             onChange={(e) => setDraft({ ...draft, duration: Number(e.target.value) })}
             className={inputClass}
           >
-            {durationOptions.map((m) => (
+            {durationOptions(staffEvent ? MAX_STAFF_EVENT_DURATION : MAX_EVENT_DURATION).map((m) => (
               <option key={m} value={m}>
                 {durationLabel(m)}
               </option>
             ))}
           </select>
         </div>
+        {staffEvent && (
+          <div>
+            <label htmlFor={`${id}-vis`} className={labelClass}>
+              Who sees it
+            </label>
+            <select
+              id={`${id}-vis`}
+              value={draft.visibility}
+              disabled={disabled}
+              onChange={(e) => {
+                const visibility = e.target.value as EventDraft["visibility"];
+                // Staff-only events are points in time, so they never move the couple's rows.
+                setDraft({ ...draft, visibility, duration: visibility === "staff" ? 0 : draft.duration });
+              }}
+              className={inputClass}
+            >
+              <option value="all">Everyone</option>
+              <option value="staff">Staff only</option>
+            </select>
+          </div>
+        )}
       </div>
+      {showNote && <NoteField value={draft.note} disabled={disabled} onChange={(note) => setDraft({ ...draft, note })} />}
+      {staffEvent && draft.visibility === "staff" && (
+        <p className={`${hintClass} mt-0 text-ground/70`}>Staff-only events mark a point in time and don&apos;t move other rows.</p>
+      )}
       {error && (
         <p id={`${id}-error`} role="alert" className={`${hintClass} text-burgundy`}>
           {error}
@@ -223,6 +266,37 @@ function EventForm({
         {dragHandle && !disabled && descriptionOk && dragHandle(draft)}
       </div>
     </form>
+  );
+}
+
+/** Staff note on a row or event, e.g. "Nathan: Stock liquor room". Never shown to couples. */
+function NoteField({ value, disabled, onChange }: { value: string; disabled?: boolean; onChange: (value: string) => void }) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={`${id}-note`} className={labelClass}>
+        Staff note <span className="normal-case tracking-normal text-ground/60">(optional, staff only)</span>
+      </label>
+      <input
+        id={`${id}-note`}
+        value={value}
+        maxLength={MAX_ROW_NOTE}
+        disabled={disabled}
+        placeholder="e.g. Nathan: Stock liquor room"
+        onChange={(e) => onChange(e.target.value)}
+        className={inputClass}
+      />
+    </div>
+  );
+}
+
+/** A staff note shown under a row on the staff page. */
+function RowNote({ note }: { note: string }) {
+  return (
+    <p className="mt-1.5 flex w-fit max-w-full items-baseline gap-2 border-l-2 border-bright-gold bg-butter px-2.5 py-1 text-body-extra-small font-dm-sans text-ground">
+      <span className="shrink-0 text-label-small uppercase tracking-[0.12em] text-ground/70">Note</span>
+      <span>{note}</span>
+    </p>
   );
 }
 
@@ -283,7 +357,7 @@ const announcements: Announcements = {
     over ? `Placed ${active.data.current?.label ?? "your moment"} at ${formatDayOfTime(over.data.current?.time)}.` : `Dropped ${active.data.current?.label ?? "your moment"} outside the timeline.`,
   onDragCancel: ({ active }) => `Stopped moving ${active.data.current?.label ?? "your moment"}.`,
 };
-const emptyDraft: EventDraft = { description: "", time: "", duration: 0 };
+const emptyDraft: EventDraft = { description: "", time: "", duration: 0, visibility: "all", note: "" };
 
 export function DayOfBuilder({ initial, mode }: { initial: DayOfChoices; mode: DayOfMode }) {
   const [choices, setChoices] = useState<DayOfChoices>(initial);
@@ -291,7 +365,8 @@ export function DayOfBuilder({ initial, mode }: { initial: DayOfChoices; mode: D
   const [formErrors, setFormErrors] = useState<Record<string, string | null>>({});
   const [addFormKey, setAddFormKey] = useState(0);
   const [dragging, setDragging] = useState<{ id: string; label: string } | null>(null);
-  const [copied, setCopied] = useState<"edit" | "view" | null>(null);
+  const [copied, setCopied] = useState<"edit" | "view" | "staff" | null>(null);
+  const [shiftError, setShiftError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [editMode, setEditMode] = useState(false);
   const [editingRow, setEditingRow] = useState<string | null>(null);
@@ -332,7 +407,7 @@ export function DayOfBuilder({ initial, mode }: { initial: DayOfChoices; mode: D
   /** Validate and save an event; returns an error message or null. */
   function saveEvent(ev: CustomEvent): string | null {
     const reason = checkEvent(choices, ev);
-    if (reason) return copy.rejection(reason, endLabel);
+    if (reason) return copy.rejection(reason, endLabel, timeline.length);
     setChoices((c) => {
       const exists = c.events.some((e) => e.id === ev.id);
       return { ...c, events: exists ? c.events.map((e) => (e.id === ev.id ? ev : e)) : [...c.events, ev] };
@@ -340,12 +415,16 @@ export function DayOfBuilder({ initial, mode }: { initial: DayOfChoices; mode: D
     return null;
   }
 
+  /** Build an event from a form draft. Staff add staff events; an edit keeps the event's source. */
   function fromDraft(draft: EventDraft, id: string, time?: number): CustomEvent | string {
     const description = cleanDescription(draft.description);
-    if (!description) return `Describe the moment in 1 to ${MAX_DESCRIPTION} characters.`;
+    if (!description) return `Describe the ${staff ? "event" : "moment"} in 1 to ${MAX_DESCRIPTION} characters.`;
     const minutes = time ?? clockToDayMinutes(draft.time);
     if (minutes === null || !isValidEventTime(minutes)) return "Choose a time in 5-minute steps, like 7:05pm.";
-    return { id, description, time: minutes, duration: draft.duration };
+    const source = choices.events.find((e) => e.id === id)?.source ?? (staff ? "staff" : "couple");
+    const audience: Audience = source === "staff" && draft.visibility === "staff" ? "staff" : "couple";
+    const note = staff ? draft.note.trim().slice(0, MAX_ROW_NOTE).trim() : (choices.events.find((e) => e.id === id)?.note ?? "");
+    return { id, description, time: minutes, duration: audience === "staff" ? 0 : draft.duration, source, audience, ...(note ? { note } : {}) };
   }
 
   function submitDraft(key: string, draft: EventDraft, id: string) {
@@ -400,14 +479,14 @@ export function DayOfBuilder({ initial, mode }: { initial: DayOfChoices; mode: D
   function setOverride(id: string, next: RowOverride | null) {
     setChoices((c) => {
       const overrides = { ...c.overrides };
-      if (next && (next.hidden || next.label !== undefined || next.time !== undefined)) overrides[id] = next;
+      if (next && (next.hidden || next.label !== undefined || next.time !== undefined || next.audience !== undefined || next.note)) overrides[id] = next;
       else delete overrides[id];
       return { ...c, overrides };
     });
   }
 
-  /** Save a row's label and time from the edit form; returns an error message or null. */
-  function saveRow(row: TimelineRow, label: string, time: string): string | null {
+  /** Save a row's label, time and visibility from the edit form; returns an error message or null. */
+  function saveRow(row: TimelineRow, label: string, time: string, audience: Audience, note: string): string | null {
     const trimmed = label.trim();
     if (!trimmed) return "Give the row a label.";
     if (trimmed.length > MAX_ROW_LABEL) return `Keep the label to ${MAX_ROW_LABEL} characters.`;
@@ -419,17 +498,24 @@ export function DayOfBuilder({ initial, mode }: { initial: DayOfChoices; mode: D
       ...current,
       label: defaults && trimmed === defaults.label ? undefined : trimmed,
       time: defaults && minutes === defaults.time ? undefined : minutes,
+      audience: audience === row.defaultAudience ? undefined : audience,
+      note: note.trim().slice(0, MAX_ROW_NOTE).trim() || undefined,
     });
     setEditingRow(null);
     return null;
   }
 
-  /** Copy the editable couple link, or the view-only link at /dayof-itinerary/view. Neither carries venue access. */
-  async function copyLink(kind: "edit" | "view") {
+  /**
+   * Copy the editable couple link, the view-only link at /dayof-itinerary/view, or
+   * (staff) the full staff link. Couple links never carry anything staff-only.
+   */
+  async function copyLink(kind: "edit" | "view" | "staff") {
     const url =
-      kind === "view"
-        ? `${window.location.origin}/dayof-itinerary/view?${buildDayOfQuery({ ...choices, access: null })}`
-        : buildDayOfUrl(window.location.origin, { ...choices, access: null });
+      kind === "staff"
+        ? `${window.location.origin}/admin/dayof-itinerary?${buildDayOfQuery(choices, { includeAccess: true })}`
+        : kind === "view"
+          ? `${window.location.origin}/dayof-itinerary/view?${buildDayOfQuery(coupleChoices(choices))}`
+          : buildDayOfUrl(window.location.origin, choices);
     try {
       await navigator.clipboard.writeText(url);
       setCopied(kind);
@@ -452,7 +538,20 @@ export function DayOfBuilder({ initial, mode }: { initial: DayOfChoices; mode: D
     setChoices({ ...parsed, access: parsed.access ?? choices.access });
   }
 
-  const atLimit = choices.events.length >= MAX_EVENTS;
+  const atLimit = staff
+    ? choices.events.filter((e) => e.source === "staff").length >= MAX_STAFF_EVENTS
+    : choices.events.filter((e) => e.source === "couple").length >= MAX_EVENTS;
+
+  function shiftAll(delta: number) {
+    const next = shiftTimeline(choices, delta);
+    if (!next) {
+      setShiftError(`Can’t move the day ${delta < 0 ? "earlier" : "later"}: the start would fall outside ${formatDayOfTime(startOptions()[0])} to ${formatDayOfTime(startOptions().at(-1)!)}.`);
+      return;
+    }
+    setShiftError(null);
+    setChoices(next);
+    setAnnouncement(`Every time moved ${Math.abs(delta)} minutes ${delta < 0 ? "earlier" : "later"}.`);
+  }
   const rehearsal = choices.rehearsal ? (choices.date ? rehearsalDate(choices.date) : null) : null;
   const accessChoices = accessOptions(choices.start);
   const isDragging = dragging !== null;
@@ -579,6 +678,40 @@ export function DayOfBuilder({ initial, mode }: { initial: DayOfChoices; mode: D
                 We&apos;re having a rehearsal the day before
               </label>
 
+              {staff && choices.rehearsal && (
+                <div className="grid gap-6 sm:grid-cols-[10rem_1fr]">
+                  <div>
+                    <label htmlFor="rtime" className={labelClass}>
+                      Rehearsal time
+                    </label>
+                    <input
+                      id="rtime"
+                      type="time"
+                      step={TIME_STEP * 60}
+                      value={choices.rehearsalTime === null ? "" : toClock(choices.rehearsalTime)}
+                      onChange={(e) => {
+                        const t = clockToDayMinutes(e.target.value);
+                        set({ rehearsalTime: t !== null && isValidEventTime(t) ? t : null });
+                      }}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="rnotes" className={labelClass}>
+                      Rehearsal details
+                    </label>
+                    <input
+                      id="rnotes"
+                      value={choices.rehearsalNotes ?? ""}
+                      maxLength={MAX_NOTES}
+                      placeholder="e.g. Meet on the ceremony lawn"
+                      onChange={(e) => set({ rehearsalNotes: e.target.value.trim() ? e.target.value : null })}
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+              )}
+
               {staff && (
                 <div>
                   <label htmlFor="access" className={labelClass}>
@@ -599,16 +732,81 @@ export function DayOfBuilder({ initial, mode }: { initial: DayOfChoices; mode: D
                 </div>
               )}
 
+              {staff && (
+                <div className="flex flex-col gap-6 border-t border-burgundy/15 pt-8">
+                  <h2 className="text-display-6 font-seriff text-burgundy">Whole timeline</h2>
+                  <div>
+                    <label htmlFor="length" className={labelClass}>
+                      Event length
+                    </label>
+                    <select id="length" value={choices.length} onChange={(e) => set({ length: Number(e.target.value) })} className={inputClass}>
+                      {lengthOptions().map((m) => (
+                        <option key={m} value={m}>
+                          {formatDuration(m).replace(/ 0m$/, "")}
+                          {m === 420 ? " (standard)" : ""}
+                        </option>
+                      ))}
+                    </select>
+                    <p className={`${hintClass} text-ground/70`}>Changes when the party ends; the dance floor grows or shrinks to fit.</p>
+                  </div>
+                  <fieldset>
+                    <legend className={labelClass}>Shift all times</legend>
+                    <div className="flex flex-wrap gap-2">
+                      {[-30, -15, 15, 30].map((d) => (
+                        <button key={d} type="button" onClick={() => shiftAll(d)} className={smallButton}>
+                          {d < 0 ? `${-d} min earlier` : `${d} min later`}
+                        </button>
+                      ))}
+                    </div>
+                    <p className={`${hintClass} text-ground/70`}>Moves the start, every added event, every pinned row and venue access together.</p>
+                    {shiftError && (
+                      <p role="alert" className={`${hintClass} text-burgundy`}>
+                        {shiftError}
+                      </p>
+                    )}
+                  </fieldset>
+                  <div>
+                    <label htmlFor="notes" className={labelClass}>
+                      Timeline notes <span className="normal-case tracking-normal text-ground/60">(everyone sees these)</span>
+                    </label>
+                    <textarea
+                      id="notes"
+                      rows={3}
+                      value={choices.notes ?? ""}
+                      maxLength={MAX_NOTES}
+                      onChange={(e) => set({ notes: e.target.value.trim() ? e.target.value : null })}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="snotes" className={labelClass}>
+                      Staff notes <span className="normal-case tracking-normal text-ground/60">(staff only)</span>
+                    </label>
+                    <textarea
+                      id="snotes"
+                      rows={3}
+                      value={choices.staffNotes ?? ""}
+                      maxLength={MAX_NOTES}
+                      onChange={(e) => set({ staffNotes: e.target.value.trim() ? e.target.value : null })}
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+              )}
+
               {/* ── Add a moment ── */}
               <div className="border-t border-burgundy/15 pt-8">
-                <h2 className="mb-2 text-display-6 font-seriff text-burgundy">Add your own moment</h2>
+                <h2 className="mb-2 text-display-6 font-seriff text-burgundy">{staff ? "Add an event" : "Add your own moment"}</h2>
                 <p className={`mb-5 ${hintClass} text-ground/80`}>
-                  Give it a time and, if it takes a while, a length. Then add it, or drag it to the spot you want in your timeline.
-                  Moments with a length push the rest of the evening back and shorten the dancing.
+                  {staff
+                    ? "Give it a time, a length if it takes a while, and choose who sees it. Events everyone sees with a length push the rest of the evening back and shorten the dancing."
+                    : "Give it a time and, if it takes a while, a length. Then add it, or drag it to the spot you want in your timeline. Moments with a length push the rest of the evening back and shorten the dancing."}
                 </p>
-                {atLimit && <p className={`mb-4 ${hintClass} text-burgundy`}>{copy.limit}</p>}
+                {atLimit && <p className={`mb-4 ${hintClass} text-burgundy`}>{copy.limit(staff)}</p>}
                 <EventForm
                   key={addFormKey}
+                  staffEvent={staff}
+                  showNote={staff}
                   initial={emptyDraft}
                   submitLabel="Add to timeline"
                   disabled={atLimit}
@@ -630,8 +828,15 @@ export function DayOfBuilder({ initial, mode }: { initial: DayOfChoices; mode: D
               {choices.rehearsal && (
                 <div className="mb-10 border-b border-burgundy/15 pb-8">
                   <h2 className="text-display-5 font-seriff text-burgundy">Rehearsal day</h2>
-                  {rehearsal && <p className="mt-1 text-body-extra-small font-dm-sans italic text-ground/70">{rehearsal.label}</p>}
-                  <p className="mt-3 text-body-small font-seriff text-ground">{copy.rehearsal}</p>
+                  {(rehearsal || choices.rehearsalTime !== null) && (
+                    <p className="mt-1 text-body-extra-small font-dm-sans italic text-ground/70">
+                      {[rehearsal?.label, choices.rehearsalTime !== null ? formatDayOfTime(choices.rehearsalTime) : null].filter(Boolean).join(" · ")}
+                    </p>
+                  )}
+                  <p className="mt-3 text-body-small font-seriff text-ground">
+                    {choices.rehearsalTime !== null ? "Your rehearsal is onsite at The Poppy Estate." : copy.rehearsal}
+                  </p>
+                  {choices.rehearsalNotes && <p className="mt-2 whitespace-pre-line text-body-small font-seriff text-ground">{choices.rehearsalNotes}</p>}
                 </div>
               )}
 
@@ -655,7 +860,7 @@ export function DayOfBuilder({ initial, mode }: { initial: DayOfChoices; mode: D
                   )}
                   {editMode && (
                     <p className={`${hintClass} mt-0 w-full text-ground/70`}>
-                      Rename, retime or remove any row. A new time moves only that row. Add notes with &ldquo;Add your own moment&rdquo;.
+                      Rename, retime, remove or change who sees any row. A new time moves only that row. Add rows with &ldquo;Add an event&rdquo;.
                     </p>
                   )}
                 </div>
@@ -672,7 +877,7 @@ export function DayOfBuilder({ initial, mode }: { initial: DayOfChoices; mode: D
                     {copy.dancing(timeline.dancingMinutes)}
                   </p>
                   <p className="mt-1 text-body-extra-small font-dm-sans text-ground/70">
-                    {copy.estimate}, {formatDayOfTime(timeline.start)} to {endLabel}
+                    {copy.estimate(timeline.length)}, {formatDayOfTime(timeline.start)} to {endLabel}
                   </p>
                 </div>
               </div>
@@ -690,7 +895,7 @@ export function DayOfBuilder({ initial, mode }: { initial: DayOfChoices; mode: D
                     {timeline.rejected.map(({ event, reason }) => (
                       <li key={event.id} className="flex flex-wrap items-center gap-3">
                         <span>
-                          {event.description} at {formatDayOfTime(event.time)}: {copy.rejection(reason, endLabel)}
+                          {event.description} at {formatDayOfTime(event.time)}: {copy.rejection(reason, endLabel, timeline.length)}
                         </span>
                         <button type="button" className={smallButton} onClick={() => set({ events: choices.events.filter((e) => e.id !== event.id) })}>
                           Remove
@@ -715,6 +920,7 @@ export function DayOfBuilder({ initial, mode }: { initial: DayOfChoices; mode: D
                     showSlot={isDragging}
                     lifted={!!row.custom && dragging?.id === row.custom.id}
                     staff={staff}
+                    canEditEvent={!!row.custom && (staff || row.custom.source === "couple")}
                     editing={editing === row.custom?.id}
                     error={row.custom ? (formErrors[row.custom.id] ?? null) : null}
                     onEdit={() => row.custom && setEditing(row.custom.id)}
@@ -731,9 +937,10 @@ export function DayOfBuilder({ initial, mode }: { initial: DayOfChoices; mode: D
                             editing: editingRow === row.key,
                             onStart: () => setEditingRow(row.key),
                             onCancel: () => setEditingRow(null),
-                            onSave: (label, time) => saveRow(row, label, time),
+                            onSave: (label, time, audience, note) => saveRow(row, label, time, audience, note),
                             onRemove: () => setOverride(row.key, { ...choices.overrides[row.key], hidden: true }),
-                            onReset: () => setOverride(row.key, null),
+                            // Reset undoes the label, time and visibility edits but keeps the staff note.
+                            onReset: () => setOverride(row.key, choices.overrides[row.key]?.note ? { note: choices.overrides[row.key].note } : null),
                           }
                         : undefined
                     }
@@ -765,6 +972,21 @@ export function DayOfBuilder({ initial, mode }: { initial: DayOfChoices; mode: D
                 </div>
               )}
 
+              {choices.notes && (
+                <div className="mt-8 border-t border-burgundy/15 pt-6">
+                  <h3 className={labelClass}>Notes</h3>
+                  <p className="whitespace-pre-line text-body-small font-seriff text-ground">{choices.notes}</p>
+                </div>
+              )}
+              {staff && choices.staffNotes && (
+                <div className="mt-6 border-t border-burgundy/15 pt-6">
+                  <h3 className={labelClass}>
+                    Staff notes <span className={`${tagClass} bg-light-blue text-dark-blue`}>Behind the scenes</span>
+                  </h3>
+                  <p className="whitespace-pre-line text-body-small font-seriff text-ground/80">{choices.staffNotes}</p>
+                </div>
+              )}
+
               <p className="mt-8 text-body-extra-small font-dm-sans text-ground/70">{copy.disclaimer}</p>
 
               <div className="mt-6 flex flex-wrap items-center gap-3" aria-live="polite">
@@ -781,9 +1003,14 @@ export function DayOfBuilder({ initial, mode }: { initial: DayOfChoices; mode: D
                 <button type="button" onClick={() => copyLink("view")} className={secondaryButton}>
                   {copied === "view" ? "View-only link copied" : "Copy view-only link"}
                 </button>
+                {staff && (
+                  <button type="button" onClick={() => copyLink("staff")} className={secondaryButton}>
+                    {copied === "staff" ? "Staff link copied" : "Copy staff link"}
+                  </button>
+                )}
                 <p className={`${hintClass} mt-0 w-full text-ground/70`}>
                   {staff
-                    ? "The view-only link shows the couple’s timeline on our website, without behind-the-scenes rows or anything to change."
+                    ? "The couple’s link and view-only link leave out everything marked staff only. The staff link keeps it all, for reopening here."
                     : "The view-only link shows this timeline on our website with nothing to change, for sharing with family, your wedding party or vendors."}
                 </p>
               </div>
@@ -809,7 +1036,7 @@ type RowEditControls = {
   onStart: () => void;
   onCancel: () => void;
   /** Returns an error message, or null when saved. */
-  onSave: (label: string, time: string) => string | null;
+  onSave: (label: string, time: string, audience: Audience, note: string) => string | null;
   onRemove: () => void;
   onReset: () => void;
 };
@@ -819,13 +1046,15 @@ function RowEditForm({ row, controls }: { row: TimelineRow; controls: RowEditCon
   const id = useId();
   const [label, setLabel] = useState(row.label);
   const [time, setTime] = useState(toClock(row.time));
+  const [audience, setAudience] = useState<Audience>(row.audience);
+  const [note, setNote] = useState(row.note ?? "");
   const [error, setError] = useState<string | null>(null);
   return (
     <form
       className="mt-3 flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        setError(controls.onSave(label, time));
+        setError(controls.onSave(label, time, audience, note));
       }}
     >
       <div>
@@ -834,12 +1063,24 @@ function RowEditForm({ row, controls }: { row: TimelineRow; controls: RowEditCon
         </label>
         <input id={`${id}-label`} value={label} maxLength={MAX_ROW_LABEL} onChange={(e) => setLabel(e.target.value)} className={inputClass} />
       </div>
-      <div className="sm:max-w-48">
-        <label htmlFor={`${id}-time`} className={labelClass}>
-          Time
-        </label>
-        <input id={`${id}-time`} type="time" step={TIME_STEP * 60} value={time} onChange={(e) => setTime(e.target.value)} className={inputClass} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label htmlFor={`${id}-time`} className={labelClass}>
+            Time
+          </label>
+          <input id={`${id}-time`} type="time" step={TIME_STEP * 60} value={time} onChange={(e) => setTime(e.target.value)} className={inputClass} />
+        </div>
+        <div>
+          <label htmlFor={`${id}-vis`} className={labelClass}>
+            Who sees it
+          </label>
+          <select id={`${id}-vis`} value={audience} onChange={(e) => setAudience(e.target.value as Audience)} className={inputClass}>
+            <option value="couple">Everyone</option>
+            <option value="staff">Staff only</option>
+          </select>
+        </div>
       </div>
+      <NoteField value={note} onChange={setNote} />
       {error && (
         <p role="alert" className={`${hintClass} mt-0 text-burgundy`}>
           {error}
@@ -864,6 +1105,7 @@ function TimelineItem({
   showSlot,
   lifted,
   staff,
+  canEditEvent,
   editing,
   error,
   onEdit,
@@ -879,6 +1121,8 @@ function TimelineItem({
   showSlot: boolean;
   lifted: boolean;
   staff: boolean;
+  /** Whether this page may edit the added event (staff: any; couples: only their own moments). */
+  canEditEvent: boolean;
   editing: boolean;
   error: string | null;
   onEdit: () => void;
@@ -895,13 +1139,13 @@ function TimelineItem({
   return (
     <>
       <DropSlot id={slotId} time={slotTime} active={showSlot} />
-      <li className={`${timelineRowClass(!!custom)} ${behindScenes ? "text-ground/70" : ""} ${lifted ? "opacity-40" : ""}`}>
+      <li className={`${timelineRowClass(custom?.source === "couple")} ${behindScenes ? "text-ground/70" : ""} ${lifted ? "opacity-40" : ""}`}>
         <span className="pt-0.5 text-right text-body-extra-small font-dm-sans italic text-ground/60">
           {note ? "" : formatDayOfTime(row.time)}
         </span>
         <div className={timelineBodyClass}>
           <span aria-hidden="true" className={timelineDotClass(row)} />
-          <span className={`text-body-small font-seriff ${note ? "italic text-ground/80" : custom ? "text-burgundy" : "text-ground"}`}>
+          <span className={`text-body-small font-seriff ${note ? "italic text-ground/80" : custom?.source === "couple" ? "text-burgundy" : "text-ground"}`}>
             {row.label}
           </span>
           {behindScenes && staff && (
@@ -909,11 +1153,11 @@ function TimelineItem({
               Behind the scenes
             </span>
           )}
-          {row.edited && staff && (
-            <span className="ml-2 inline-block rounded-full bg-butter px-2 py-0.5 align-middle text-label-small font-dm-sans uppercase tracking-[0.12em] text-ground">
-              Edited
-            </span>
+          {row.edited && staff && <span className={`${tagClass} bg-butter text-ground`}>Edited</span>}
+          {custom?.source === "staff" && staff && (
+            <span className={`${tagClass} bg-light-gold text-ground`}>Added{custom.duration > 0 ? ` · ${custom.duration} min` : ""}</span>
           )}
+          {staff && row.note && !rowEdit?.editing && !editing && <RowNote note={row.note} />}
           {rowEdit && !rowEdit.editing && (
             <div className="mt-2 flex flex-wrap gap-2">
               <button type="button" onClick={rowEdit.onStart} className={smallButton} aria-label={`Edit ${row.label}`}>
@@ -932,10 +1176,10 @@ function TimelineItem({
           {rowEdit?.editing && <RowEditForm row={row} controls={rowEdit} />}
           {custom && (
             <>
-              <span className="ml-2 inline-block rounded-full bg-pink px-2 py-0.5 align-middle text-label-small font-dm-sans uppercase tracking-[0.12em] text-burgundy">
-                Your moment{custom.duration > 0 ? ` · ${custom.duration} min` : ""}
-              </span>
-              {!editing && (
+              {custom.source === "couple" && (
+                <span className={`${tagClass} bg-pink text-burgundy`}>Your moment{custom.duration > 0 ? ` · ${custom.duration} min` : ""}</span>
+              )}
+              {!editing && canEditEvent && (
                 <div className="mt-2 flex flex-wrap gap-2">
                   <DragHandle
                     id={custom.id}
@@ -959,7 +1203,15 @@ function TimelineItem({
               {editing && (
                 <div className="mt-3">
                   <EventForm
-                    initial={{ description: custom.description, time: toClock(custom.time), duration: custom.duration }}
+                    initial={{
+                      description: custom.description,
+                      time: toClock(custom.time),
+                      duration: custom.duration,
+                      visibility: custom.audience === "staff" ? "staff" : "all",
+                      note: custom.note ?? "",
+                    }}
+                    staffEvent={staff && custom.source === "staff"}
+                    showNote={staff}
                     submitLabel="Save"
                     error={error}
                     onSubmit={onSave}

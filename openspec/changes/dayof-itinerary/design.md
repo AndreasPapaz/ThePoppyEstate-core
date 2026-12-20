@@ -131,3 +131,12 @@ Additive only: new routes, a new admin tile and possibly one dependency. To roll
 - The PDF follows the page's design language: cream page, centered logo, uppercase eyebrow, burgundy serif headings, pink "Your moment" bands, blue "Behind the scenes" tags. Serriff ships only as woff2, which react-pdf renders as blank glyphs (tested), and its web license may not cover PDFs, so the PDF uses the built-in Times family as the serif. Swap in licensed TTF/OTF files to use Serriff.
 - `/dayof-itinerary/view` is a server component (`DayOfView`) that reads the same link values in couple mode, so it can't show staff rows or venue access and ships no editing code. It is noindex and not linked or in the sitemap. Its share link and PDF link both drop `access`.
 - Line guide: on the builder, the view page and the PDF, a thin vertical line runs between the times and the labels, with a dot at each row (filled for moments, hollow for notes, burgundy with a pink ring for the couple's own, blue for behind the scenes). It starts at the first dot and stops at the last. The page styles live in `src/components/dayofTimelineStyles.ts`, shared by the builder and the view page.
+
+### 9. Full staff customization
+
+- New link values: `sev=HH:MM~minutes~all|staff~description` (staff events), `vis=rowId~all|staff`, `rn=key~note` (key is a row id or an event's position in the link, `ev3`/`sev0`, which is the id it gets when parsed), `len=minutes`, `notes`, `snotes`, `rtime`, `rnotes`.
+- Privacy is enforced in two places: `parseDayOfParams(…, "couple")` drops staff-only events, staff notes, row notes and edits to staff-only rows, and `coupleChoices` strips the same before any couple link, view page or couple PDF is built. A couple row made staff-only becomes `hide=` in couple links, so its edits and note never leave the staff page.
+- Staff-only events have no length: one with a length would move the couple's rows on the staff page but not in the couple's link. Staff pin a row's time instead.
+- "Copy staff link" keeps everything (including venue access) for reopening on the staff page; it is the only link that carries staff-only content.
+- The 7-hour default stays for couples; a staff-set length travels in the couple's link so both see the same day.
+

@@ -279,3 +279,48 @@ Next to the PDF control, the couple page and the staff page SHALL each offer a c
 #### Scenario: Not indexed
 - **WHEN** a crawler requests `/dayof-itinerary/view`
 - **THEN** the page tells it not to index or follow, and the sitemap does not list it
+
+### Requirement: Staff can add events and choose who sees them
+On the staff page, staff SHALL be able to add, edit, move and remove their own events, each with a time, an optional length of up to 3 hours, and a visibility of Everyone or Staff only. Staff-only events SHALL have no length. Couples SHALL see events marked Everyone as plain rows they cannot edit, and SHALL never receive staff-only events.
+
+#### Scenario: Adding a staff-only event
+- **WHEN** staff add "Flip ceremony room" at 5:45pm, Staff only
+- **THEN** it appears on the staff timeline tagged behind the scenes and is absent from the couple's link, view page and PDF
+
+#### Scenario: Adding an event everyone sees
+- **WHEN** staff add a 30-minute "Photo booth opens" at 6:00pm for Everyone
+- **THEN** later rows move 30 minutes later and couples see the row without edit controls
+
+### Requirement: Staff can edit any row and who sees it
+In edit mode, staff SHALL be able to rename, retime, remove, restore, or change the visibility (Everyone or Staff only) of any row, including venue access and vendor arrival. A couple row made staff-only SHALL be left out of couple links without carrying its edits.
+
+#### Scenario: Hiding a row from the couple
+- **WHEN** staff set "Cake cutting" to Staff only
+- **THEN** the staff timeline tags it behind the scenes and the couple's link leaves it out
+
+#### Scenario: Showing a behind-the-scenes row
+- **WHEN** staff set "Bar closes" to Everyone
+- **THEN** couples see "Bar closes" at the same time staff do
+
+### Requirement: Staff notes on rows and events
+Staff SHALL be able to add a note of up to 200 characters to any row or event. Notes SHALL appear highlighted under the row on the staff page and in the staff PDF, and SHALL never appear in couple links, the couple page, the view page or the couple PDF.
+
+#### Scenario: Assigning a task
+- **WHEN** staff add the note "Nathan: Stock liquor room" to "Bar closes"
+- **THEN** the staff timeline and staff PDF show the note under that row, and the copied couple link does not contain it
+
+### Requirement: Staff can customize the whole timeline
+Staff SHALL be able to set the event length (5 to 12 hours in 30-minute steps; 7 by default), shift every time earlier or later in 15- or 30-minute steps, write timeline notes everyone sees and staff notes only staff see, and set a rehearsal time and details. The length, timeline notes and rehearsal details SHALL travel in couple links; staff notes SHALL NOT.
+
+#### Scenario: Longer event
+- **WHEN** staff set an 8-hour event starting at 5:00pm
+- **THEN** the party ends at 1:00am, the open dancing grows by an hour, and the couple's link shows the same
+
+#### Scenario: Shifting the day
+- **WHEN** staff move the day 30 minutes earlier
+- **THEN** the start, every added event, every pinned row and venue access all move 30 minutes earlier
+
+#### Scenario: A shift that doesn't fit
+- **WHEN** the start is 6:00pm and staff move the day later
+- **THEN** nothing changes and staff see why
+

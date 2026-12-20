@@ -28,6 +28,8 @@ const ev = (id: string, clock: string, duration: number, description = id): Cust
   description,
   time: h(clock) < 360 ? h(clock) + 1440 : h(clock),
   duration,
+  source: "couple",
+  audience: "couple",
 });
 /** Timeline as "5:00pm Ceremony onsite" lines. */
 const lines = (c: DayOfChoices, mode: DayOfMode = "couple") =>
@@ -282,8 +284,8 @@ describe("parseDayOfParams", () => {
     expect(c).toMatchObject({ eventType: "reception", start: h("16:00"), service: "buffet", rehearsal: true, names: "Sam & Alex" });
     expect(c.date?.iso).toBe("2028-10-07");
     expect(c.events).toEqual([
-      { id: "ev0", description: "Tea ceremony", time: h("19:05"), duration: 20 },
-      { id: "ev1", description: "Late note", time: 1455, duration: 0 },
+      { id: "ev0", description: "Tea ceremony", time: h("19:05"), duration: 20, source: "couple", audience: "couple" },
+      { id: "ev1", description: "Late note", time: 1455, duration: 0, source: "couple", audience: "couple" },
     ]);
   });
 
@@ -417,10 +419,10 @@ describe("staff row edits", () => {
     expect(checkEvent(choices({ overrides: { dance: { time: h("23:25") } } }), tea)).toBeNull();
   });
 
-  it("marks only template rows as editable", () => {
+  it("edits added events as events, and every other row (venue access too) through row edits", () => {
     const rows = buildTimeline(choices({ events: [ev("tea", "19:05", 20)] }), "staff").rows;
     expect(rows.find((r) => r.custom)?.editable).toBe(false);
-    expect(rows.find((r) => r.key === "access")?.editable).toBe(false);
+    expect(rows.find((r) => r.key === "access")?.editable).toBe(true);
     expect(rows.find((r) => r.key === "toast")?.editable).toBe(true);
   });
 

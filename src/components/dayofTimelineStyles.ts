@@ -24,11 +24,12 @@ export const timelineBodyClass = "relative pl-1";
 
 /** The dot on the line for one row: filled for moments, hollow and small for notes, burgundy with a pink ring for the couple's own. */
 export function timelineDotClass(row: Pick<TimelineRow, "kind" | "custom" | "audience">) {
+  const couplesOwn = row.custom?.source === "couple";
   const base = "absolute top-[0.45em] -translate-x-1/2 rounded-full";
   // The line sits 1rem left of the label block (half the 2rem gap); absolute offsets ignore the block's padding.
   const at = "left-[-1rem]";
-  if (row.custom) return `${base} ${at} h-2.5 w-2.5 bg-burgundy ring-4 ring-pink`;
-  if (row.kind === "note") return `${base} ${at} top-[0.55em] h-1.5 w-1.5 border border-burgundy/40 bg-white`;
+  if (couplesOwn) return `${base} ${at} h-2.5 w-2.5 bg-burgundy ring-4 ring-pink`;
+  if (row.kind === "note" && !row.custom) return `${base} ${at} top-[0.55em] h-1.5 w-1.5 border border-burgundy/40 bg-white`;
   if (row.audience === "staff") return `${base} ${at} h-2 w-2 bg-dark-blue/50`;
   return `${base} ${at} h-2 w-2 bg-burgundy/60`;
 }

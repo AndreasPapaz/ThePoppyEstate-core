@@ -4,9 +4,13 @@
  * minutes since midnight on the wedding day, so 12:30am after the party is 1470.
  *
  * The timeline is a template of rows, each a fixed offset from either the start
- * time or the end time (every event is estimated at 7 hours). The gap between
- * the two groups is the open dance floor, so the couple's custom events only ever
- * change how long people dance.
+ * time or the end time (events are estimated at 7 hours; staff may set another
+ * length). The gap between the two groups is the open dance floor, so custom
+ * events only ever change how long people dance.
+ *
+ * Staff can also add their own events, edit or hide any row, choose who sees
+ * each row (everyone or staff only), shift the whole day and add notes. Anything
+ * staff-only is dropped from couple links (see `coupleChoices`).
  */
 import { z } from "zod";
 import { dateSchema, toHHMM, type RawSearchParams, type TourDate } from "@/lib/itinerary";
@@ -24,8 +28,14 @@ export type CustomEvent = {
   description: string;
   /** Wedding-day minutes. */
   time: number;
-  /** Minutes; 0 means a note that moves nothing. */
+  /** Minutes; 0 means a point in time that moves nothing. */
   duration: number;
+  /** "couple": the couple's own moment (`ev`). "staff": an event staff added (`sev`). */
+  source: "couple" | "staff";
+  /** Who sees it. The couple's own moments are always "couple". */
+  audience: Audience;
+  /** Staff note, e.g. "Ashley: prep gifts". Staff only: never in couple links. */
+  note?: string;
 };
 
 export type DayOfChoices = {
@@ -39,12 +49,22 @@ export type DayOfChoices = {
   events: CustomEvent[];
   /** Staff-chosen venue access time; null means the default. Never in couple links. */
   access: number | null;
-  /** Staff edits to template rows, by row id. Travels in couple links too. */
+  /** Staff edits to rows, by row id. Edits to rows everyone sees travel in couple links too. */
   overrides: Record<string, RowOverride>;
+  /** Event length in minutes (staff-set; EVENT_MINUTES by default). */
+  length: number;
+  /** Notes shown under the timeline to everyone. */
+  notes: string | null;
+  /** Notes only staff see. Never in couple links. */
+  staffNotes: string | null;
+  /** Rehearsal time (wedding-day minutes on the rehearsal day), when staff set one. */
+  rehearsalTime: number | null;
+  /** Rehearsal details shown to everyone. */
+  rehearsalNotes: string | null;
 };
 
-/** A staff edit to one template row. A time pins just that row. */
-export type RowOverride = { label?: string; time?: number; hidden?: boolean };
+/** A staff edit to one row. A time pins just that row; an audience changes who sees it. */
+export type RowOverride = { label?: string; time?: number; hidden?: boolean; audience?: Audience; note?: string };
 
 type TemplateRow = {
   id: string;
@@ -66,12 +86,16 @@ export type TimelineRow = {
   time: number;
   kind: "row" | "note";
   audience: Audience;
-  /** Set for the couple's own events. */
+  /** Set for added events (the couple's moments and staff events). */
   custom: CustomEvent | null;
-  /** True for template rows staff can edit (not custom events, venue access or vendors). */
+  /** True for rows staff edit through overrides (template rows, venue access, vendors). */
   editable: boolean;
-  /** True when a staff edit changed this row's label or time. */
+  /** True when a staff edit changed this row's label, time or audience. */
   edited: boolean;
+  /** Who sees this row by default, before any staff edit (for the edit form's reset). */
+  defaultAudience: Audience;
+  /** Staff note on this row, e.g. "Nathan: Stock liquor room". Only set in staff mode. */
+  note: string | null;
 };
 
 export type RejectionReason = "after-end" | "no-fit";
@@ -90,14 +114,28 @@ export type Timeline = {
   rejected: Rejection[];
   /** Resolved venue access time (staff mode only). */
   access: number | null;
-  /** Template rows staff removed, for the restore list (filtered to the mode's audience). */
+  /** Rows staff removed, for the restore list (filtered to the mode's audience). */
   removed: { key: string; label: string }[];
+  /** Event length in minutes. */
+  length: number;
 };
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-/** Every event is estimated at 7 hours; there is no length choice. */
+/** Events are estimated at 7 hours. Couples can't change it; staff can (LENGTH_*). */
 export const EVENT_HOURS = 7;
+export const EVENT_MINUTES = EVENT_HOURS * 60;
+export const LENGTH_MIN = 5 * 60;
+export const LENGTH_MAX = 12 * 60;
+export const LENGTH_STEP = 30;
+/** Staff events may run longer than the couple's moments. */
+export const MAX_STAFF_EVENTS = 20;
+export const MAX_STAFF_EVENT_DURATION = 180;
+export const MAX_NOTES = 600;
+/** A staff note on one row or event. */
+export const MAX_ROW_NOTE = 200;
+/** Rows outside the template that staff can still edit, hide or show to everyone. */
+export const STAFF_ROW_IDS = ["access", "vendors"] as const;
 export const START_EARLIEST = 10 * 60;
 export const START_LATEST = 18 * 60;
 export const TIME_STEP = 5;
@@ -125,6 +163,11 @@ export const DEFAULT_CHOICES: DayOfChoices = {
   events: [],
   access: null,
   overrides: {},
+  length: EVENT_MINUTES,
+  notes: null,
+  staffNotes: null,
+  rehearsalTime: null,
+  rehearsalNotes: null,
 };
 
 // ─── Template ────────────────────────────────────────────────────────────────
@@ -222,6 +265,23 @@ export function isValidStart(minutes: number): boolean {
   return Number.isInteger(minutes) && minutes >= START_EARLIEST && minutes <= START_LATEST && minutes % TIME_STEP === 0;
 }
 
+/** Event lengths staff can choose, in minutes. */
+export function lengthOptions(): number[] {
+  const out: number[] = [];
+  for (let m = LENGTH_MIN; m <= LENGTH_MAX; m += LENGTH_STEP) out.push(m);
+  return out;
+}
+
+export function isValidLength(minutes: number): boolean {
+  return Number.isInteger(minutes) && minutes >= LENGTH_MIN && minutes <= LENGTH_MAX && minutes % LENGTH_STEP === 0;
+}
+
+/** 420 → "7-hour", 450 → "7½-hour". */
+export function formatLength(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  return `${h}${minutes % 60 ? "½" : ""}-hour`;
+}
+
 /** Venue access times staff can choose: from 8:00am up to (not including) the start. */
 export function accessOptions(start: number): number[] {
   const out: number[] = [];
@@ -250,7 +310,8 @@ type Working = { order: number; row: TemplateRow; label: string; time: number };
  */
 export function buildTimeline(choices: DayOfChoices, mode: DayOfMode = "couple"): Timeline {
   const { eventType, start, service } = choices;
-  const end = start + EVENT_HOURS * 60;
+  const length = isValidLength(choices.length) ? choices.length : EVENT_MINUTES;
+  const end = start + length;
 
   const working: Working[] = TEMPLATE.filter(
     (r) => (!r.services || r.services.includes(service)) && (!r.eventTypes || r.eventTypes.includes(eventType)),
@@ -296,53 +357,57 @@ export function buildTimeline(choices: DayOfChoices, mode: DayOfMode = "couple")
 
   // Staff edits apply last: a pinned time replaces the computed one without moving
   // anything else, so custom-event placement above is unaffected by pins.
+  const access = resolveAccess(choices.access, start);
+  const base: { key: string; label: string; time: number; kind: "row" | "note"; audience: Audience; order: number }[] = [
+    { key: "access", label: "Venue access begins", time: access, kind: "row", audience: "staff", order: -2 },
+    { key: "vendors", label: "Vendor arrival TBD", time: access, kind: "note", audience: "staff", order: -1 },
+    ...working.map((w) => ({ key: w.row.id, label: w.label, time: w.time, kind: w.row.kind, audience: w.row.audience, order: w.order })),
+  ];
   const removed: { key: string; label: string }[] = [];
-  const shown: Working[] = [];
-  for (const w of working) {
-    const ov = choices.overrides[w.row.id];
+  // Sort key: time, then added events before template rows, then template order.
+  const keyed: { row: TimelineRow; rank: number; order: number }[] = [];
+  for (const b of base) {
+    const ov = choices.overrides[b.key];
+    const audience = ov?.audience ?? b.audience;
     if (ov?.hidden) {
-      if (mode === "staff" || w.row.audience === "couple") removed.push({ key: w.row.id, label: ov.label ?? w.label });
+      if (mode === "staff" || audience === "couple") removed.push({ key: b.key, label: ov.label ?? b.label });
       continue;
     }
-    if (ov?.time !== undefined) w.time = ov.time;
-    if (ov?.label !== undefined) w.label = ov.label;
-    shown.push(w);
-  }
-
-  // Sort key: time, then the couple's events before template rows, then template order.
-  const keyed: { row: TimelineRow; rank: number; order: number }[] = [];
-  for (const w of shown) {
-    const ov = choices.overrides[w.row.id];
     keyed.push({
       row: {
-        key: w.row.id,
-        label: w.label,
-        time: w.time,
-        kind: w.row.kind,
-        audience: w.row.audience,
+        key: b.key,
+        label: ov?.label ?? b.label,
+        time: ov?.time ?? b.time,
+        kind: b.kind,
+        audience,
         custom: null,
         editable: true,
-        edited: ov?.time !== undefined || ov?.label !== undefined,
+        edited: ov?.time !== undefined || ov?.label !== undefined || (ov?.audience !== undefined && ov.audience !== b.audience),
+        defaultAudience: b.audience,
+        note: mode === "staff" ? (ov?.note ?? null) : null,
       },
       rank: 1,
-      order: w.order,
+      order: b.order,
     });
   }
   accepted.forEach((ev, i) =>
     keyed.push({
-      row: { key: `custom-${ev.id}`, label: ev.description, time: ev.time, kind: "row", audience: "couple", custom: ev, editable: false, edited: false },
+      row: {
+        key: `custom-${ev.id}`,
+        label: ev.description,
+        time: ev.time,
+        kind: "row",
+        audience: ev.audience,
+        custom: ev,
+        editable: false,
+        edited: false,
+        defaultAudience: ev.audience,
+        note: mode === "staff" ? (ev.note ?? null) : null,
+      },
       rank: 0,
       order: i,
     }),
   );
-
-  let access: number | null = null;
-  if (mode === "staff") {
-    access = resolveAccess(choices.access, start);
-    const fixed = { audience: "staff", custom: null, editable: false, edited: false } as const;
-    keyed.push({ row: { key: "access", label: "Venue access begins", time: access, kind: "row", ...fixed }, rank: 1, order: -2 });
-    keyed.push({ row: { key: "vendors", label: "Vendor arrival TBD", time: access, kind: "note", ...fixed }, rank: 1, order: -1 });
-  }
 
   const rows = keyed
     .filter((k) => mode === "staff" || k.row.audience === "couple")
@@ -350,19 +415,21 @@ export function buildTimeline(choices: DayOfChoices, mode: DayOfMode = "couple")
     .map((k) => k.row);
 
   // Dancing runs between the final (possibly pinned) dance floor and last call.
-  const finalLastCall = working.find((w) => w.row.id === "last-call")!.time;
-  const dancingMinutes = finalLastCall - dance.time - duringDancing;
+  const danceStart = choices.overrides.dance?.time ?? dance.time;
+  const finalLastCall = choices.overrides["last-call"]?.time ?? lastCall;
+  const dancingMinutes = finalLastCall - danceStart - duringDancing;
   return {
     rows,
     start,
     end,
-    danceStart: dance.time,
+    danceStart,
     lastCall: finalLastCall,
     dancingMinutes,
     shortDancing: dancingMinutes < MIN_DANCING_MINUTES,
     rejected,
-    access,
+    access: mode === "staff" ? access : null,
     removed,
+    length,
   };
 }
 
@@ -375,8 +442,9 @@ export function checkEvent(choices: DayOfChoices, ev: CustomEvent): RejectionRea
 
 // ─── Custom event validation ─────────────────────────────────────────────────
 
-export function isValidDuration(minutes: number): boolean {
-  return Number.isInteger(minutes) && (minutes === 0 || (minutes >= TIME_STEP && minutes <= MAX_EVENT_DURATION && minutes % TIME_STEP === 0));
+/** A couple's moment runs up to MAX_EVENT_DURATION; staff events up to MAX_STAFF_EVENT_DURATION. */
+export function isValidDuration(minutes: number, max: number = MAX_EVENT_DURATION): boolean {
+  return Number.isInteger(minutes) && (minutes === 0 || (minutes >= TIME_STEP && minutes <= max && minutes % TIME_STEP === 0));
 }
 
 export function isValidEventTime(minutes: number): boolean {
@@ -387,6 +455,68 @@ export function isValidEventTime(minutes: number): boolean {
 export function cleanDescription(value: string): string | null {
   const trimmed = value.trim();
   return trimmed.length >= 1 && trimmed.length <= MAX_DESCRIPTION ? trimmed : null;
+}
+
+/** Trimmed notes cut to MAX_NOTES, or null when empty. */
+export function cleanNotes(value: string | undefined | null): string | null {
+  const trimmed = (value ?? "").trim().slice(0, MAX_NOTES).trim();
+  return trimmed || null;
+}
+
+// ─── Whole-timeline edits (staff) ────────────────────────────────────────────
+
+/**
+ * Move the whole day earlier or later: the start, every added event, every pinned
+ * row, venue access and the rehearsal time. Null when the result would leave the
+ * allowed start times or push an event off the wedding day.
+ */
+export function shiftTimeline(choices: DayOfChoices, delta: number): DayOfChoices | null {
+  const start = choices.start + delta;
+  if (!isValidStart(start)) return null;
+  const events = choices.events.map((e) => ({ ...e, time: e.time + delta }));
+  if (events.some((e) => !isValidEventTime(e.time))) return null;
+  const overrides: Record<string, RowOverride> = {};
+  for (const [id, ov] of Object.entries(choices.overrides)) {
+    if (ov.time !== undefined && !isValidEventTime(ov.time + delta)) return null;
+    overrides[id] = ov.time !== undefined ? { ...ov, time: ov.time + delta } : ov;
+  }
+  const accessShifted = choices.access === null ? null : choices.access + delta;
+  const access = accessShifted !== null && accessOptions(start).includes(accessShifted) ? accessShifted : choices.access;
+  return { ...choices, start, events, overrides, access: accessOptions(start).includes(access ?? -1) ? access : null };
+}
+
+/**
+ * What a couple may see: drops staff-only events (which never have a length, so
+ * dropping them moves nothing), staff notes, venue access and
+ * edits to staff-only rows. A row staff made visible to everyone keeps a pinned
+ * time, so the couple sees the same time staff do.
+ */
+export function coupleChoices(choices: DayOfChoices): DayOfChoices {
+  const staffRows = buildTimeline(choices, "staff");
+  const overrides: Record<string, RowOverride> = {};
+  for (const [id, ov] of Object.entries(choices.overrides)) {
+    const defaultAudience = TEMPLATE.find((r) => r.id === id)?.audience ?? "staff";
+    const audience = ov.audience ?? defaultAudience;
+    if (audience === "staff") {
+      // A row couples normally see that staff made staff-only: tell the couple's
+      // link to leave it out, without carrying its edits or note.
+      if (defaultAudience === "couple") overrides[id] = { hidden: true };
+      continue;
+    }
+    const kept = { ...ov };
+    delete kept.note;
+    if ((id === "access" || id === "vendors") && kept.time === undefined) {
+      kept.time = staffRows.rows.find((r) => r.key === id)?.time ?? resolveAccess(choices.access, choices.start);
+    }
+    if (kept.label !== undefined || kept.time !== undefined || kept.hidden || kept.audience !== undefined) overrides[id] = kept;
+  }
+  return {
+    ...choices,
+    events: choices.events.filter((e) => e.audience === "couple").map(({ note: _note, ...e }) => (void _note, e)),
+    overrides,
+    access: null,
+    staffNotes: null,
+  };
 }
 
 // ─── Wedding and rehearsal dates ─────────────────────────────────────────────
@@ -411,7 +541,7 @@ const all = (v: string | string[] | undefined) => (v === undefined ? [] : Array.
 const eventTypeSchema = z.enum(["ceremony", "reception"]);
 const serviceSchema = z.enum(["plated", "buffet"]);
 
-/** Parse one `ev` value, "HH:MM~minutes~description". Returns null when any part is invalid. */
+/** Parse one `ev` value, "HH:MM~minutes~description" (a couple's moment). Returns null when any part is invalid. */
 export function parseEventParam(value: string, id: string): CustomEvent | null {
   const a = value.indexOf("~");
   const b = a < 0 ? -1 : value.indexOf("~", a + 1);
@@ -421,7 +551,23 @@ export function parseEventParam(value: string, id: string): CustomEvent | null {
   const duration = /^\d{1,3}$/.test(durationText) ? Number(durationText) : NaN;
   const description = cleanDescription(value.slice(b + 1));
   if (time === null || !isValidEventTime(time) || !isValidDuration(duration) || description === null) return null;
-  return { id, description, time, duration };
+  return { id, description, time, duration, source: "couple", audience: "couple" };
+}
+
+/** Parse one `sev` value, "HH:MM~minutes~all|staff~description" (a staff event). Null when invalid. */
+export function parseStaffEventParam(value: string, id: string): CustomEvent | null {
+  const parts = value.split("~");
+  if (parts.length < 4) return null;
+  const [clock, durationText, vis] = parts;
+  const time = clockToDayMinutes(clock);
+  const duration = /^\d{1,3}$/.test(durationText.trim()) ? Number(durationText.trim()) : NaN;
+  const description = cleanDescription(parts.slice(3).join("~"));
+  if (vis !== "all" && vis !== "staff") return null;
+  // Staff-only events are points in time: one with a length would move the couple's
+  // rows on the staff page but not in the couple's link, so the two would disagree.
+  if (vis === "staff" && duration !== 0) return null;
+  if (time === null || !isValidEventTime(time) || !isValidDuration(duration, MAX_STAFF_EVENT_DURATION) || description === null) return null;
+  return { id, description, time, duration, source: "staff", audience: vis === "all" ? "couple" : "staff" };
 }
 
 /**
@@ -441,6 +587,16 @@ export function parseDayOfParams(raw: RawSearchParams, mode: DayOfMode = "couple
     const ev = parseEventParam(value, `ev${i}`);
     if (ev) events.push(ev);
   });
+  let staffEvents = 0;
+  all(raw.sev).forEach((value, i) => {
+    if (staffEvents >= MAX_STAFF_EVENTS) return;
+    const ev = parseStaffEventParam(value, `sev${i}`);
+    // A couple never receives staff-only events, even from a hand-edited link.
+    if (ev && (mode === "staff" || ev.audience === "couple")) {
+      events.push(ev);
+      staffEvents++;
+    }
+  });
 
   let access: number | null = null;
   if (mode === "staff") {
@@ -449,7 +605,7 @@ export function parseDayOfParams(raw: RawSearchParams, mode: DayOfMode = "couple
   }
 
   const overrides: Record<string, RowOverride> = {};
-  const rowIds = new Set(TEMPLATE.map((r) => r.id));
+  const rowIds = new Set<string>([...TEMPLATE.map((r) => r.id), ...STAFF_ROW_IDS]);
   for (const value of all(raw.ov)) {
     const parsed = parseOverrideParam(value);
     if (parsed && rowIds.has(parsed.id)) overrides[parsed.id] = { ...overrides[parsed.id], ...parsed.override };
@@ -457,6 +613,40 @@ export function parseDayOfParams(raw: RawSearchParams, mode: DayOfMode = "couple
   for (const id of all(raw.hide)) {
     if (rowIds.has(id.trim())) overrides[id.trim()] = { ...overrides[id.trim()], hidden: true };
   }
+  for (const value of all(raw.vis)) {
+    const [id, vis] = value.split("~").map((x) => x.trim());
+    if (rowIds.has(id) && (vis === "all" || vis === "staff")) overrides[id] = { ...overrides[id], audience: vis === "all" ? "couple" : "staff" };
+  }
+  // Staff notes on rows ("rowId~text") and on events ("ev3~text", "sev0~text", by position in the link).
+  if (mode === "staff") {
+    for (const value of all(raw.rn)) {
+      const cut = value.indexOf("~");
+      if (cut < 0) continue;
+      const key = value.slice(0, cut).trim();
+      const note = value.slice(cut + 1).trim().slice(0, MAX_ROW_NOTE).trim();
+      if (!note) continue;
+      if (rowIds.has(key)) overrides[key] = { ...overrides[key], note };
+      else {
+        const ev = events.find((e) => e.id === key);
+        if (ev) ev.note = note;
+      }
+    }
+  }
+  // Couples get nothing staff-only: drop edits to rows only staff see.
+  if (mode === "couple") {
+    for (const id of Object.keys(overrides)) {
+      const defaultAudience = TEMPLATE.find((r) => r.id === id)?.audience ?? "staff";
+      const audience = overrides[id].audience ?? defaultAudience;
+      if (audience === "staff") {
+        if (defaultAudience === "couple") overrides[id] = { hidden: true };
+        else delete overrides[id];
+      }
+    }
+  }
+
+  const lengthText = first(raw.len)?.trim() ?? "";
+  const length = /^\d{3}$/.test(lengthText) && isValidLength(Number(lengthText)) ? Number(lengthText) : EVENT_MINUTES;
+  const rehearsalTime = clockToDayMinutes(first(raw.rtime));
 
   return {
     eventType: eventType.success ? eventType.data : DEFAULT_CHOICES.eventType,
@@ -468,6 +658,11 @@ export function parseDayOfParams(raw: RawSearchParams, mode: DayOfMode = "couple
     events,
     access,
     overrides,
+    length,
+    notes: cleanNotes(first(raw.notes)),
+    staffNotes: mode === "staff" ? cleanNotes(first(raw.snotes)) : null,
+    rehearsalTime: rehearsalTime !== null && isValidEventTime(rehearsalTime) ? rehearsalTime : null,
+    rehearsalNotes: cleanNotes(first(raw.rnotes)),
   };
 }
 
@@ -504,23 +699,44 @@ export function buildDayOfQuery(choices: DayOfChoices, { includeAccess = false }
   if (choices.date) params.push(["date", choices.date.iso]);
   const names = choices.names?.trim();
   if (names) params.push(["names", names]);
-  for (const ev of choices.events.slice(0, MAX_EVENTS)) {
-    params.push(["ev", `${toClock(ev.time)}~${ev.duration}~${ev.description}`]);
-  }
+  if (choices.length !== EVENT_MINUTES && isValidLength(choices.length)) params.push(["len", String(choices.length)]);
+  // Event notes are keyed by the event's position in the link, which is the id it gets when parsed.
+  const notes: [string, string][] = [];
+  choices.events
+    .filter((e) => e.source === "couple")
+    .slice(0, MAX_EVENTS)
+    .forEach((ev, i) => {
+      params.push(["ev", `${toClock(ev.time)}~${ev.duration}~${ev.description}`]);
+      if (ev.note) notes.push(["rn", `ev${i}~${ev.note}`]);
+    });
+  choices.events
+    .filter((e) => e.source === "staff")
+    .slice(0, MAX_STAFF_EVENTS)
+    .forEach((ev, i) => {
+      params.push(["sev", `${toClock(ev.time)}~${ev.duration}~${ev.audience === "couple" ? "all" : "staff"}~${ev.description}`]);
+      if (ev.note) notes.push(["rn", `sev${i}~${ev.note}`]);
+    });
   for (const [id, ov] of Object.entries(choices.overrides)) {
     if (ov.time !== undefined || ov.label !== undefined) {
       params.push(["ov", `${id}~${ov.time !== undefined ? toClock(ov.time) : ""}~${ov.label ?? ""}`]);
     }
   }
   for (const [id, ov] of Object.entries(choices.overrides)) if (ov.hidden) params.push(["hide", id]);
+  for (const [id, ov] of Object.entries(choices.overrides)) if (ov.audience) params.push(["vis", `${id}~${ov.audience === "couple" ? "all" : "staff"}`]);
+  for (const [id, ov] of Object.entries(choices.overrides)) if (ov.note) params.push(["rn", `${id}~${ov.note}`]);
+  params.push(...notes);
+  if (choices.notes) params.push(["notes", choices.notes]);
+  if (choices.staffNotes) params.push(["snotes", choices.staffNotes]);
+  if (choices.rehearsalTime !== null) params.push(["rtime", toClock(choices.rehearsalTime)]);
+  if (choices.rehearsalNotes) params.push(["rnotes", choices.rehearsalNotes]);
   if (includeAccess && choices.access !== null) params.push(["access", toClock(choices.access)]);
   // ":" and "~" are legal in a query string; leaving them readable makes links easier to check by eye.
   return params.map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%3A/gi, ":")}`).join("&");
 }
 
-/** A couple's shareable link. */
+/** A couple's shareable link: staff-only content is always dropped. */
 export function buildDayOfUrl(origin: string, choices: DayOfChoices, path = "/dayof-itinerary"): string {
-  return `${origin.replace(/\/+$/, "")}${path}?${buildDayOfQuery(choices)}`;
+  return `${origin.replace(/\/+$/, "")}${path}?${buildDayOfQuery(coupleChoices(choices))}`;
 }
 
 /** Read the choices out of a pasted link (full URL or just its query). Null when it isn't parseable. */

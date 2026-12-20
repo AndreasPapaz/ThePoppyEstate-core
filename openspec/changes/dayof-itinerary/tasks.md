@@ -48,6 +48,11 @@
 - [x] 8.1 Restyle `src/lib/dayofPdf.tsx` in the site's design language (cream page, centered logo, eyebrow, burgundy serif headings via built-in Times standing in for Serriff, pink "Your moment" bands, blue "Behind the scenes" tags, butter warning, footer with page numbers). Verify by rendering couple and heavy staff PDFs and checking they fit (couple on one page) and `npm test` passes.
 - [x] 8.2 Add the read-only `/dayof-itinerary/view` page (noindex, couple rows only, PDF link, no controls) and a "Copy view-only link" control next to "Save as PDF" on both builder pages. Verify in the browser that the copied link opens the same timeline with no edit controls or staff rows, and that `npm run build` passes.
 
+## 9. Full staff customization
+
+- [x] 9.1 Engine: staff events (`sev`, Everyone/Staff only, up to 3h, staff-only have no length), row visibility (`vis`) for every row including venue access and vendors, staff notes on rows and events (`rn`), event length (`len`), `shiftTimeline`, timeline/staff notes and rehearsal time/details, and `coupleChoices` so couple links never carry staff-only content. Tests in `src/lib/dayofStaff.test.ts`.
+- [x] 9.2 Staff page: "Add an event" with visibility and note, row edit form with visibility and note, "Whole timeline" panel (length, shift, notes), rehearsal time/details, "Copy staff link". View page and PDFs render the new content; couple outputs drop staff-only content. Verified in the browser and in rendered PDFs.
+
 ## Workflow follow-up
 
 - Archive the change after review and merge.

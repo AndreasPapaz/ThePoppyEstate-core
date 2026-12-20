@@ -14,7 +14,8 @@
 import path from "node:path";
 import { Document, Image, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
 import {
-  EVENT_HOURS,
+  coupleChoices,
+  formatLength,
   buildTimeline,
   formatDayOfTime,
   formatDuration,
@@ -39,6 +40,7 @@ const c = {
   pink: "#fdd9cf",
   pinkBand: "#f7e9e2", // pink at 25%
   butterBand: "#f5ecc8", // butter at 50%
+  butter: "#f5e5a2",
   gold: "#ecc63f",
   lightBlue: "#e3e4ea",
   darkBlue: "#27397a",
@@ -91,6 +93,10 @@ const s = StyleSheet.create({
   tags: { flexDirection: "row", marginLeft: 6 },
   pinkTag: { fontSize: 6, letterSpacing: 1, textTransform: "uppercase", color: c.burgundy, backgroundColor: c.pink, borderRadius: 6, paddingVertical: 1.5, paddingHorizontal: 5 },
   blueTag: { fontSize: 6, letterSpacing: 1, textTransform: "uppercase", color: c.darkBlue, backgroundColor: c.lightBlue, borderRadius: 6, paddingVertical: 1.5, paddingHorizontal: 5 },
+  // Highlighted like a marker: butter band with a gold edge.
+  rowNote: { fontSize: 7.5, color: c.ground, marginTop: 2, lineHeight: 1.3, backgroundColor: c.butter, borderLeftWidth: 1.5, borderLeftColor: c.gold, paddingVertical: 1.5, paddingHorizontal: 5 },
+  notesBlock: { marginTop: 12, paddingTop: 8, borderTopWidth: 0.75, borderTopColor: c.rule },
+  notesText: { fontFamily: SERIF, fontSize: 10, lineHeight: 1.4, color: c.ground, marginTop: 4 },
   disclaimer: { marginTop: 12, fontSize: 7.5, color: c.groundSoft, lineHeight: 1.4 },
   footer: { position: "absolute", bottom: 24, left: 54, right: 54, flexDirection: "row", justifyContent: "space-between", fontSize: 6.5, letterSpacing: 1.6, color: c.green, textTransform: "uppercase" },
 });
@@ -99,10 +105,11 @@ export type DayOfPdfProps = { choices: DayOfChoices; mode: DayOfMode };
 
 /** The dot on the line guide: filled for moments, hollow for notes, burgundy with a pink ring for the couple's own, blue for behind the scenes. */
 function dotStyle(row: TimelineRow, staff: boolean, mid: number) {
-  const size = row.custom ? 6 : row.kind === "note" ? 4 : 4.5;
+  const own = row.custom?.source === "couple";
+  const size = own ? 6 : row.kind === "note" && !row.custom ? 4 : 4.5;
   const base = { position: "absolute" as const, left: LINE_X - size / 2, top: mid - size / 2, width: size, height: size, borderRadius: size / 2 };
-  if (row.custom) return { ...base, backgroundColor: c.burgundy, borderWidth: 1.5, borderColor: c.pink };
-  if (row.kind === "note") return { ...base, backgroundColor: c.page, borderWidth: 0.75, borderColor: c.groundFaint };
+  if (own) return { ...base, backgroundColor: c.burgundy, borderWidth: 1.5, borderColor: c.pink };
+  if (row.kind === "note" && !row.custom) return { ...base, backgroundColor: c.page, borderWidth: 0.75, borderColor: c.groundFaint };
   if (staff && row.audience === "staff") return { ...base, backgroundColor: c.darkBlue, opacity: 0.5 };
   return { ...base, backgroundColor: c.burgundy, opacity: 0.6 };
 }
@@ -110,23 +117,30 @@ function dotStyle(row: TimelineRow, staff: boolean, mid: number) {
 function PdfRow({ row, staff, first, last }: { row: TimelineRow; staff: boolean; first: boolean; last: boolean }) {
   const note = row.kind === "note" && !row.custom;
   const behindScenes = staff && row.audience === "staff";
-  const style = row.custom ? s.customLabel : note ? s.note : behindScenes ? s.staffLabel : s.label;
-  const mid = (row.custom ? CUSTOM_PAD : ROW_PAD) + TEXT_MID;
+  const own = row.custom?.source === "couple";
+  const style = own ? s.customLabel : note ? s.note : behindScenes ? s.staffLabel : s.label;
+  const mid = (own ? CUSTOM_PAD : ROW_PAD) + TEXT_MID;
   // The line runs the row's full height, trimmed to start at the first dot and stop at the last.
   const line = { ...s.line, top: first ? mid : 0, ...(last ? { height: first ? 0 : mid } : { bottom: 0 }) };
   return (
-    <View style={row.custom ? s.customRow : s.row} wrap={false}>
-      {row.custom && <View style={s.customEdge} />}
+    <View style={own ? s.customRow : s.row} wrap={false}>
+      {own && <View style={s.customEdge} />}
       <View style={line} />
       <View style={dotStyle(row, staff, mid)} />
       <Text style={s.time}>{note ? "" : formatDayOfTime(row.time)}</Text>
       <View style={s.guide} />
       <View style={s.body}>
         <Text style={style}>{row.label}</Text>
-        {(row.custom || behindScenes) && (
+        {(own || behindScenes) && (
           <View style={s.tags}>
-            {row.custom && <Text style={s.pinkTag}>Your moment{row.custom.duration > 0 ? ` · ${row.custom.duration} min` : ""}</Text>}
+            {own && row.custom && <Text style={s.pinkTag}>Your moment{row.custom.duration > 0 ? ` · ${row.custom.duration} min` : ""}</Text>}
             {behindScenes && <Text style={s.blueTag}>Behind the scenes</Text>}
+          </View>
+        )}
+        {/* Staff notes are only set in staff mode (buildTimeline). Full width, so they wrap under the label. */}
+        {row.note && (
+          <View style={{ width: "100%", flexDirection: "row" }}>
+            <Text style={s.rowNote}>Note: {row.note}</Text>
           </View>
         )}
       </View>
@@ -134,7 +148,9 @@ function PdfRow({ row, staff, first, last }: { row: TimelineRow; staff: boolean;
   );
 }
 
-export function DayOfPdf({ choices, mode }: DayOfPdfProps) {
+export function DayOfPdf({ choices: given, mode }: DayOfPdfProps) {
+  // A couple PDF never shows staff-only content, whatever it was given.
+  const choices = mode === "couple" ? coupleChoices(given) : given;
   const t = buildTimeline(choices, mode);
   const staff = mode === "staff";
   const rehearsal = choices.rehearsal ? (choices.date ? rehearsalDate(choices.date) : null) : null;
@@ -164,8 +180,17 @@ export function DayOfPdf({ choices, mode }: DayOfPdfProps) {
         {choices.rehearsal && (
           <View style={s.rehearsal} wrap={false}>
             <Text style={s.dayTitle}>Rehearsal day</Text>
-            {rehearsal && <Text style={s.dayDate}>{rehearsal.label}</Text>}
-            <Text style={s.rehearsalText}>Your rehearsal is onsite at The Poppy Estate. We&apos;ll confirm the time with you.</Text>
+            {(rehearsal || choices.rehearsalTime !== null) && (
+              <Text style={s.dayDate}>
+                {[rehearsal?.label, choices.rehearsalTime !== null ? formatDayOfTime(choices.rehearsalTime) : null].filter(Boolean).join(" · ")}
+              </Text>
+            )}
+            <Text style={s.rehearsalText}>
+              {choices.rehearsalTime !== null
+                ? "Your rehearsal is onsite at The Poppy Estate."
+                : "Your rehearsal is onsite at The Poppy Estate. We'll confirm the time with you."}
+            </Text>
+            {choices.rehearsalNotes && <Text style={s.rehearsalText}>{choices.rehearsalNotes}</Text>}
           </View>
         )}
 
@@ -176,7 +201,7 @@ export function DayOfPdf({ choices, mode }: DayOfPdfProps) {
           </View>
           <View>
             <Text style={s.dancing}>{formatDuration(t.dancingMinutes)} of open dancing</Text>
-            <Text style={s.estimate}>Estimated {EVENT_HOURS}-hour event</Text>
+            <Text style={s.estimate}>Estimated {formatLength(t.length)} event</Text>
           </View>
         </View>
 
@@ -192,6 +217,19 @@ export function DayOfPdf({ choices, mode }: DayOfPdfProps) {
             <PdfRow key={row.key} row={row} staff={staff} first={i === 0} last={i === t.rows.length - 1} />
           ))}
         </View>
+
+        {choices.notes && (
+          <View style={s.notesBlock} wrap={false}>
+            <Text style={s.eyebrow}>Notes</Text>
+            <Text style={s.notesText}>{choices.notes}</Text>
+          </View>
+        )}
+        {staff && choices.staffNotes && (
+          <View style={s.notesBlock} wrap={false}>
+            <Text style={s.eyebrow}>Staff notes · behind the scenes</Text>
+            <Text style={s.notesText}>{choices.staffNotes}</Text>
+          </View>
+        )}
 
         {!staff && (
           <Text style={s.disclaimer}>This is a sample timeline to help you picture your day. Our team will finalize your day-of schedule with you.</Text>

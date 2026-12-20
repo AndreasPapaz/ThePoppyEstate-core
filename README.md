@@ -55,7 +55,8 @@ the closing attraction (shopping, park, casino or theater) when more than one is
 **Automatic email from Calendly.** When someone books a tour in Calendly, Calendly calls
 `/api/calendly/webhook`, which emails the invitee their `/tour-day` link through Resend. The time is
 converted to Aurora time, and the invitee's name from Calendly is used as `names`. If they reschedule,
-they get an updated link. Setup (needs a Calendly Standard plan or higher):
+they get an updated link. Each booking is also logged to a Google Sheet (setup in
+`docs/tour-bookings-google-sheet.md`). Setup (needs a Calendly Standard plan or higher):
 
 1. In Calendly, go to **Integrations → API & Webhooks** and create a personal access token.
 2. Generate a signing key with `openssl rand -hex 32`.

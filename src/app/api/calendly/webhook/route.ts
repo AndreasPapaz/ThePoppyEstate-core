@@ -3,10 +3,12 @@ import { parseTourBooking, verifyCalendlySignature, type TourBooking } from "@/l
 import { escapeHtml, FROM_EMAIL, sendEmail } from "@/lib/email";
 import { buildTourDayUrl, formatTime, parseTourParams } from "@/lib/itinerary";
 import { siteConfig } from "@/lib/metadata";
+import { appendTourToSheet } from "@/lib/tourSheet";
 
 /**
  * Calendly `invitee.created` webhook: emails the couple a link to their
- * personalized /tour-day itinerary. Setup steps are in the README.
+ * personalized /tour-day itinerary, then logs the booking to the tour bookings
+ * Google Sheet. Setup steps are in the README.
  */
 export async function POST(request: Request): Promise<Response> {
   const signingKey = process.env.CALENDLY_WEBHOOK_SIGNING_KEY;
@@ -67,6 +69,24 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   console.info(`Calendly webhook: sent itinerary email for ${booking.inviteeUri}: ${link}`);
+
+  try {
+    const logged = await appendTourToSheet({
+      bookedAt: new Date().toISOString(),
+      name: booking.name,
+      email: booking.email,
+      tourDate: booking.date,
+      tourTime: formatTime(tour.minutes),
+      itineraryLink: link,
+      rescheduled: booking.rescheduled,
+      inviteeUri: booking.inviteeUri,
+    });
+    if (!logged) console.warn("Calendly webhook: TOUR_SHEET_URL or TOUR_SHEET_SECRET is not set; booking not logged");
+  } catch (error) {
+    console.error("Calendly webhook: failed to log booking to the tour sheet:", error);
+    // Calendly retries; the email's idempotency key and the sheet's invitee-URI check stop duplicates.
+    return new Response("Sheet failed", { status: 502 });
+  }
 
   return new Response(null, { status: 204 });
 }
