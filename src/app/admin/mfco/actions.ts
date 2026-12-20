@@ -4,7 +4,7 @@ import { z } from "zod";
 import { toDayNumber } from "@/lib/quote/dates";
 import { quoteDates } from "@/lib/quote/quoteMeta";
 import { renderMfcoPdf } from "@/lib/mfco/MfcoPdf";
-import { priceMfco, validateMfco, type MfcoSelections } from "@/lib/mfco/pricing";
+import { chosenEntrees, priceMfco, validateMfco, type MfcoSelections } from "@/lib/mfco/pricing";
 import { requireAdmin } from "../session";
 
 export type MfcoPdfResult = { status: "success"; filename: string; pdf: string } | { status: "error"; message: string };
@@ -20,6 +20,7 @@ const requestSchema = z.object({
     appetizers: ids,
     stations: ids,
     entree: z.string().max(60).nullable(),
+    platedEntrees: ids.default([]),
     salad: z.string().max(60).nullable(),
     sides: ids,
     desserts: ids,
@@ -36,7 +37,7 @@ export async function createMfcoQuotePdf(request: MfcoPdfRequest): Promise<MfcoP
   if (!parsed.success) return { status: "error", message: "Something went wrong reading this quote. Reload the page and try again." };
   const { guests, selections } = parsed.data as { guests: number; selections: MfcoSelections };
   const errors = validateMfco(guests, selections);
-  if (selections.entree === null) errors.push("Choose an entrée.");
+  if (chosenEntrees(selections).length === 0) errors.push("Choose an entrée.");
   if (errors.length > 0) return { status: "error", message: errors.join(" ") };
 
   const eventDate = parsed.data.eventDate?.trim() || undefined;
