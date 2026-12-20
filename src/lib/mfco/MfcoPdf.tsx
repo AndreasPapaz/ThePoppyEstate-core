@@ -10,7 +10,7 @@ import { Document, Font, Image, Page, renderToBuffer, StyleSheet, Text, View } f
 import { mfcoIncluded, salads, sides } from "@/content/mfco";
 import { formatLongDate, type IsoDate } from "@/lib/quote/dates";
 import { ASSETS } from "@/lib/quote/QuotePdf";
-import { formatCents, mfcoLineDetail, type MfcoLine, type MfcoQuote, type MfcoSection, type MfcoSelections } from "./pricing";
+import { formatCents, mfcoLineDetail, mfcoServiceLabel, type MfcoLine, type MfcoQuote, type MfcoSection, type MfcoSelections } from "./pricing";
 
 Font.register({
   family: "MF Sans",
@@ -99,7 +99,7 @@ function MenuRow({ label, value }: { label: string; value: string }) {
 export function MfcoPdf({ quote, selections, guests, eventDate, preparedFor, issuedOn }: MfcoPdfData) {
   const salad = salads.find((item) => item.id === selections.salad);
   const chosenSides = sides.filter((item) => selections.sides.includes(item.id));
-  const service = selections.service === "plated" ? "Plated" : selections.platedSalad ? "Buffet, with a plated salad" : "Buffet";
+  const service = mfcoServiceLabel(selections);
 
   return (
     <Document title="Moveable Feast + Co. catering estimate" author="Moveable Feast + Co." creator="Moveable Feast + Co.">

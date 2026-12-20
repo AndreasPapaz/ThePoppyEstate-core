@@ -152,6 +152,25 @@ export function MfcoQuoteBuilder() {
     });
   const quantityFor = (id: string) => (guestsOk ? <Quantity line={lineById.get(id)} guests={guests} onChange={setQuantity(id)} /> : null);
 
+  /** The plated salad upgrade, shown under whichever service is chosen. */
+  const platedSaladOption = (
+    <div className={`${optionCard} ml-7`}>
+      <div className="w-full">
+        <label className="flex cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            checked={selections.platedSalad}
+            onChange={(e) => update({ platedSalad: e.target.checked })}
+            className="mt-1.5 accent-burgundy"
+          />
+          <span className={optionLabel}>Plated salad</span>
+          <span className={optionPrice}>+{perPerson(mfcoService.platedSaladUpgrade)}</span>
+        </label>
+        {quantityFor(mfcoLineIds.platedSalad)}
+      </div>
+    </div>
+  );
+
   const checklist = (list: "appetizers" | "stations" | "desserts", items: (MenuItem & { unit?: "person" | "each" })[]) => (
     <div className="space-y-2">
       {items.map((item) => (
@@ -232,23 +251,7 @@ export function MfcoQuoteBuilder() {
                 <span className={optionLabel}>Buffet (Tablescape)</span>
                 <span className={optionPrice}>Included</span>
               </label>
-              {selections.service === "buffet" && (
-                <div className={`${optionCard} ml-7`}>
-                  <div className="w-full">
-                    <label className="flex cursor-pointer items-start gap-3">
-                      <input
-                        type="checkbox"
-                        checked={selections.platedSalad}
-                        onChange={(e) => update({ platedSalad: e.target.checked })}
-                        className="mt-1.5 accent-burgundy"
-                      />
-                      <span className={optionLabel}>Plated salad</span>
-                      <span className={optionPrice}>+{perPerson(mfcoService.platedSaladUpgrade)}</span>
-                    </label>
-                    {quantityFor(mfcoLineIds.platedSalad)}
-                  </div>
-                </div>
-              )}
+              {selections.service === "buffet" && platedSaladOption}
               <div className={optionCard}>
                 <div className="w-full">
                   <label className="flex cursor-pointer items-start gap-3">
@@ -259,6 +262,7 @@ export function MfcoQuoteBuilder() {
                   {quantityFor(mfcoLineIds.plated)}
                 </div>
               </div>
+              {plated && platedSaladOption}
             </div>
           </fieldset>
 
