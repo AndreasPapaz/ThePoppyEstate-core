@@ -11,7 +11,7 @@ import { Document, Font, Image, Page, renderToBuffer, StyleSheet, Text, View } f
 import { mfcoIncluded, salads, sides } from "@/content/mfco";
 import { formatLongDate, type IsoDate } from "@/lib/quote/dates";
 import { ASSETS } from "@/lib/quote/QuotePdf";
-import { formatCents, mfcoLineDetail, mfcoPdfSectionOrder, mfcoServiceLabel, type MfcoLine, type MfcoQuote, type MfcoSection, type MfcoSelections } from "./pricing";
+import { formatCents, MFCO_TAX_PERCENT, mfcoLineDetail, mfcoPdfSectionOrder, mfcoServiceLabel, type MfcoLine, type MfcoQuote, type MfcoSection, type MfcoSelections } from "./pricing";
 
 Font.register({
   family: "MF Sans",
@@ -59,7 +59,11 @@ const s = StyleSheet.create({
   menuRow: { flexDirection: "row", marginBottom: 4 },
   menuLabel: { width: 62, fontSize: 7.5, letterSpacing: 2, color: mf.gold, paddingTop: 2.5 },
   menuValue: { flex: 1, fontFamily: "Times-Roman", fontSize: 11, lineHeight: 1.3, color: mf.ink },
-  totals: { marginTop: 8, paddingTop: 12, borderTopWidth: 0.75, borderTopColor: mf.rule, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
+  subtotals: { marginTop: 8, paddingTop: 10, borderTopWidth: 0.75, borderTopColor: mf.rule },
+  subtotalRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 4 },
+  subtotalLabel: { fontSize: 8, letterSpacing: 2.2, color: mf.muted },
+  subtotalAmount: { width: 90, fontSize: 9.5, color: mf.ink, letterSpacing: 0.4, textAlign: "right" },
+  totals: { marginTop: 4, paddingTop: 12, borderTopWidth: 0.75, borderTopColor: mf.rule, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
   totalLabel: { fontSize: 9, letterSpacing: 3, color: mf.gold },
   totalAmount: { fontFamily: "Times-Roman", fontSize: 24, color: mf.ink, textAlign: "right" },
   perGuest: { fontSize: 7.5, letterSpacing: 1.5, color: mf.muted, textAlign: "right", marginTop: 3 },
@@ -152,6 +156,17 @@ export function MfcoPdf({ quote, selections, guests, eventDate, preparedFor, iss
             </Fragment>
           );
         })}
+
+        <View style={s.subtotals} wrap={false}>
+          <View style={s.subtotalRow}>
+            <Text style={s.subtotalLabel}>SUBTOTAL</Text>
+            <Text style={s.subtotalAmount}>{formatCents(quote.subtotal)}</Text>
+          </View>
+          <View style={s.subtotalRow}>
+            <Text style={s.subtotalLabel}>TAX ({MFCO_TAX_PERCENT}%)</Text>
+            <Text style={s.subtotalAmount}>{formatCents(quote.tax)}</Text>
+          </View>
+        </View>
 
         <View style={s.totals} wrap={false}>
           <Text style={s.totalLabel}>ESTIMATED TOTAL</Text>

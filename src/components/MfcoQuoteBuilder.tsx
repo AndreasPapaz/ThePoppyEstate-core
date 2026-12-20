@@ -19,6 +19,7 @@ import {
   formatCents,
   MFCO_MAX_GUESTS,
   MFCO_MAX_QUANTITY,
+  MFCO_TAX_PERCENT,
   mfcoLineDetail,
   mfcoLineIds,
   platedEntreeLineId,
@@ -414,6 +415,14 @@ export function MfcoQuoteBuilder() {
                 );
               })}
               <dl className="space-y-2 border-t border-gray/30 pt-4">
+                <div className="flex items-baseline justify-between gap-4 text-label-medium text-ground">
+                  <dt>Subtotal</dt>
+                  <dd className="tabular-nums">{errors.length === 0 ? formatCents(quote.subtotal) : "—"}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 text-label-medium text-ground">
+                  <dt>Tax ({MFCO_TAX_PERCENT}%)</dt>
+                  <dd className="tabular-nums">{errors.length === 0 ? formatCents(quote.tax) : "—"}</dd>
+                </div>
                 <div className="flex items-baseline justify-between gap-4 text-label-big font-semibold text-burgundy">
                   <dt>Total</dt>
                   <dd className="tabular-nums">{errors.length === 0 ? formatCents(quote.total) : "—"}</dd>

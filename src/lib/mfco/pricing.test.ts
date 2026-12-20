@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chosenEntrees, emptyMfcoSelections, formatCents, mfcoLineDetail, mfcoPdfSectionOrder, mfcoServiceLabel, platedEntreeCounts, priceMfco, validateMfco, type MfcoSelections } from "./pricing";
+import { chosenEntrees, emptyMfcoSelections, formatCents, MFCO_TAX_PERCENT, mfcoLineDetail, mfcoPdfSectionOrder, mfcoServiceLabel, platedEntreeCounts, priceMfco, validateMfco, type MfcoSelections } from "./pricing";
 
 const menu = (changes: Partial<MfcoSelections>): MfcoSelections => ({ ...emptyMfcoSelections, ...changes });
 const amounts = (guests: number, selections: MfcoSelections) => priceMfco(guests, selections).lines.map((l) => [l.id, l.quantity, l.amount]);
@@ -25,7 +25,11 @@ describe("MF+Co. pricing", () => {
       ["sweets-table", 150, 105_000], // $7
       ["cupcakes", 150, 75_000], // $5 each
     ]);
-    expect(formatCents(priceMfco(150, selections).total)).toBe("$27,000.00");
+    const quote = priceMfco(150, selections);
+    expect(formatCents(quote.subtotal)).toBe("$27,000.00");
+    expect(formatCents(quote.tax)).toBe("$2,700.00");
+    expect(formatCents(quote.total)).toBe("$29,700.00");
+    expect(formatCents(quote.perGuest)).toBe("$198.00");
   });
 
   it("follows a new guest count, except for quantities staff changed", () => {
@@ -61,8 +65,17 @@ describe("MF+Co. pricing", () => {
 
   it("keeps cents", () => {
     const quote = priceMfco(151, menu({ stations: ["fruit-cheese"] }));
-    expect(formatCents(quote.total)).toBe("$981.50");
+    expect(formatCents(quote.subtotal)).toBe("$981.50");
+    expect(formatCents(quote.tax)).toBe("$98.15");
+    expect(formatCents(quote.total)).toBe("$1,079.65");
     expect(mfcoLineDetail(quote.lines[0])).toBe("$6.50 × 151 guests");
+  });
+
+  it("adds 10% tax on the whole menu", () => {
+    expect(MFCO_TAX_PERCENT).toBe(10);
+    const quote = priceMfco(60, menu({ desserts: ["cupcakes"] })); // 60 × $5 = $300
+    expect([quote.subtotal, quote.tax, quote.total, quote.perGuest]).toEqual([30_000, 3_000, 33_000, 550]);
+    expect(priceMfco(100, menu({})).tax).toBe(0);
   });
 
   it("validates the menu", () => {

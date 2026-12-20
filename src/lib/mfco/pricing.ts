@@ -7,6 +7,8 @@ import { desserts, enhancements, entreeGroups, mfcoService, passedAppetizers, sa
 
 export const MFCO_MAX_GUESTS = 1000;
 export const MFCO_MAX_QUANTITY = 5000;
+/** Tax on the whole MF+Co. menu, as a whole-number percentage. */
+export const MFCO_TAX_PERCENT = 10;
 
 export type ServiceStyle = "buffet" | "plated";
 
@@ -59,7 +61,8 @@ export type MfcoLine = {
   amount: number;
 };
 
-export type MfcoQuote = { lines: MfcoLine[]; total: number; perGuest: number };
+/** All in cents. `total` is `subtotal` plus `tax`; `perGuest` is `total` (with tax) per guest. */
+export type MfcoQuote = { lines: MfcoLine[]; subtotal: number; tax: number; total: number; perGuest: number };
 
 const entrees = entreeGroups.flatMap((group) => group.items);
 const byId = (items: MenuItem[], id: string) => items.find((item) => item.id === id);
@@ -166,8 +169,11 @@ export function priceMfco(guests: number, selections: MfcoSelections): MfcoQuote
     if (selections.desserts.includes(item.id)) add(item.id, "desserts", item.name, item.price, item.unit);
   }
 
-  const total = lines.reduce((sum, line) => sum + line.amount, 0);
-  return { lines, total, perGuest: guests > 0 ? Math.round(total / guests) : 0 };
+  const subtotal = lines.reduce((sum, line) => sum + line.amount, 0);
+  // Rounded half up to the cent.
+  const tax = Math.floor((subtotal * MFCO_TAX_PERCENT + 50) / 100);
+  const total = subtotal + tax;
+  return { lines, subtotal, tax, total, perGuest: guests > 0 ? Math.round(total / guests) : 0 };
 }
 
 /** The service line on the estimate, e.g. "Plated, with a plated salad". */
