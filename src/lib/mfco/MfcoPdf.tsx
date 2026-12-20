@@ -6,11 +6,12 @@
  * built-in Times as stand-ins. Server only: rendered by createMfcoQuotePdf.
  */
 import path from "node:path";
+import { Fragment } from "react";
 import { Document, Font, Image, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { mfcoIncluded, salads, sides } from "@/content/mfco";
 import { formatLongDate, type IsoDate } from "@/lib/quote/dates";
 import { ASSETS } from "@/lib/quote/QuotePdf";
-import { formatCents, mfcoLineDetail, type MfcoLine, type MfcoQuote, type MfcoSection, type MfcoSelections } from "./pricing";
+import { formatCents, mfcoLineDetail, mfcoPdfSectionOrder, mfcoServiceLabel, type MfcoLine, type MfcoQuote, type MfcoSection, type MfcoSelections } from "./pricing";
 
 Font.register({
   family: "MF Sans",
@@ -99,7 +100,7 @@ function MenuRow({ label, value }: { label: string; value: string }) {
 export function MfcoPdf({ quote, selections, guests, eventDate, preparedFor, issuedOn }: MfcoPdfData) {
   const salad = salads.find((item) => item.id === selections.salad);
   const chosenSides = sides.filter((item) => selections.sides.includes(item.id));
-  const service = selections.service === "plated" ? "Plated" : selections.platedSalad ? "Buffet, with a plated salad" : "Buffet";
+  const service = mfcoServiceLabel(selections);
 
   return (
     <Document title="Moveable Feast + Co. catering estimate" author="Moveable Feast + Co." creator="Moveable Feast + Co.">
@@ -129,21 +130,27 @@ export function MfcoPdf({ quote, selections, guests, eventDate, preparedFor, iss
         <Text style={s.included}>Included with dinner: {mfcoIncluded.join(" · ")}.</Text>
         <View style={s.rule} />
 
-        <View style={s.section} wrap={false}>
-          <Text style={s.sectionTitle}>THE MENU</Text>
-          <MenuRow label="SERVICE" value={service} />
-          {salad && <MenuRow label="SALAD" value={salad.name} />}
-          {chosenSides.length > 0 && <MenuRow label="SIDES" value={chosenSides.map((item) => item.name).join("; ")} />}
-        </View>
-
-        {(Object.keys(sectionTitles) as MfcoSection[]).map((section) => {
+        {mfcoPdfSectionOrder.map((section) => {
           const lines = quote.lines.filter((line) => line.section === section);
-          return lines.length > 0 ? (
-            <View key={section} style={s.section} wrap={false}>
-              <Text style={s.sectionTitle}>{sectionTitles[section]}</Text>
-              {lines.map(lineFor)}
-            </View>
-          ) : null;
+          return (
+            <Fragment key={section}>
+              {/* Service, salad and sides sit just above dinner, after the appetizers. */}
+              {section === "dinner" && (
+                <View style={s.section} wrap={false}>
+                  <Text style={s.sectionTitle}>THE MENU</Text>
+                  <MenuRow label="SERVICE" value={service} />
+                  {salad && <MenuRow label="SALAD" value={salad.name} />}
+                  {chosenSides.length > 0 && <MenuRow label="SIDES" value={chosenSides.map((item) => item.name).join("; ")} />}
+                </View>
+              )}
+              {lines.length > 0 && (
+                <View style={s.section} wrap={false}>
+                  <Text style={s.sectionTitle}>{sectionTitles[section]}</Text>
+                  {lines.map(lineFor)}
+                </View>
+              )}
+            </Fragment>
+          );
         })}
 
         <View style={s.totals} wrap={false}>

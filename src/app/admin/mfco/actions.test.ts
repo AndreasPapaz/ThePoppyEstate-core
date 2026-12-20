@@ -14,7 +14,7 @@ const request = (changes: Partial<MfcoPdfRequest> = {}): MfcoPdfRequest => ({
   guests: 150,
   eventDate: "2027-06-12",
   preparedFor: "Sam & Alex",
-  selections: { ...emptyMfcoSelections, service: "plated", entree: "short-rib", salad: "kale-caesar", sides: ["asparagus", "mac-cheese"], appetizers: ["arancini"], stations: ["seafood-bar"], desserts: ["cupcakes"], quantities: { cupcakes: 100 } },
+  selections: { ...emptyMfcoSelections, service: "plated", platedEntrees: ["short-rib", "gnocchi"], salad: "kale-caesar", sides: ["asparagus", "mac-cheese"], appetizers: ["arancini"], stations: ["seafood-bar"], desserts: ["cupcakes"], quantities: { cupcakes: 100, "entree:gnocchi": 20 } },
   ...changes,
 });
 
@@ -27,6 +27,7 @@ describe("createMfcoQuotePdf", () => {
 
   it("needs an entrée and a valid menu", async () => {
     expect(await createMfcoQuotePdf(request({ selections: { ...emptyMfcoSelections } }))).toEqual({ status: "error", message: "Choose an entrée." });
+    expect(await createMfcoQuotePdf(request({ selections: { ...emptyMfcoSelections, service: "plated", entree: "short-rib" } }))).toEqual({ status: "error", message: "Choose an entrée." });
     expect(await createMfcoQuotePdf(request({ guests: 0 }))).toMatchObject({ status: "error", message: expect.stringContaining("guest count") });
     expect(await createMfcoQuotePdf(request({ eventDate: "2027-02-30" }))).toEqual({ status: "error", message: "Enter a valid event date." });
   });

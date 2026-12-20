@@ -21,11 +21,14 @@ import {
   MFCO_MAX_QUANTITY,
   mfcoLineDetail,
   mfcoLineIds,
+  platedEntreeLineId,
+  chosenEntrees,
   priceMfco,
   validateMfco,
   type MfcoLine,
   type MfcoSection,
   type MfcoSelections,
+  type ServiceStyle,
 } from "@/lib/mfco/pricing";
 import { downloadPdf } from "./downloadPdf";
 import { fieldInput, fieldLabel, optionCard, optionLabel, optionPrice, sectionHint, sectionTitle } from "./QuoteParts";
@@ -47,19 +50,23 @@ const sectionNames: Record<MfcoSection, string> = {
 
 /**
  * Quantity for a chosen line. It shows the guest count until staff type their own number,
- * then keeps that number (with a link back to the guest count).
+ * then keeps that number (with a link back to the guest count). A plated menu's entrées
+ * share the guest count instead, so their link goes back to an even split.
  */
 function Quantity({
   line,
   guests,
   onChange,
+  custom = line?.quantity !== guests,
+  resetLabel = `Use guest count (${guests})`,
 }: {
   line: MfcoLine | undefined;
   guests: number;
   onChange: (quantity: number | null) => void;
+  custom?: boolean;
+  resetLabel?: string;
 }) {
   if (!line) return null;
-  const custom = line.quantity !== guests;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2 pl-7 text-label-small font-dm-sans text-gray">
       <label className="flex items-center gap-2">
@@ -79,7 +86,7 @@ function Quantity({
       </span>
       {custom && (
         <button type="button" onClick={() => onChange(null)} className="underline underline-offset-2 hover:text-burgundy cursor-pointer">
-          Use guest count ({guests})
+          {resetLabel}
         </button>
       )}
     </div>
@@ -100,11 +107,35 @@ export function MfcoQuoteBuilder() {
   const errors = guestsOk ? validateMfco(guests, selections) : [];
   const quote = guestsOk ? priceMfco(guests, selections) : null;
   const lineById = new Map(quote?.lines.map((line) => [line.id, line]));
-  const ready = quote !== null && errors.length === 0 && selections.entree !== null;
+  const hasEntree = chosenEntrees(selections).length > 0;
+  const ready = quote !== null && errors.length === 0 && hasEntree;
+  const plated = selections.service === "plated";
+  const platedEntreeGuests = plated
+    ? selections.platedEntrees.reduce((sum, id) => sum + (lineById.get(platedEntreeLineId(id))?.quantity ?? 0), 0)
+    : 0;
 
   const update = (changes: Partial<MfcoSelections>) => {
     setResult(null);
     setSelections((current) => ({ ...current, ...changes }));
+  };
+  /** Switching service keeps the chosen entrée: buffet's one becomes plated's first, and back. */
+  const setService = (service: ServiceStyle) => {
+    setResult(null);
+    setSelections((current) => {
+      if (current.service === service) return current;
+      const quantities = Object.fromEntries(Object.entries(current.quantities).filter(([id]) => !id.startsWith("entree")));
+      return service === "plated"
+        ? { ...current, service, quantities, platedEntrees: current.entree ? [current.entree] : [], entree: null }
+        : { ...current, service, quantities, entree: current.platedEntrees[0] ?? null, platedEntrees: [] };
+    });
+  };
+  const togglePlatedEntree = (id: string, on: boolean) => {
+    setResult(null);
+    setSelections((current) => {
+      const quantities = { ...current.quantities };
+      if (!on) delete quantities[platedEntreeLineId(id)];
+      return { ...current, quantities, platedEntrees: on ? [...current.platedEntrees, id] : current.platedEntrees.filter((x) => x !== id) };
+    });
   };
   const toggle = (list: "appetizers" | "stations" | "desserts" | "sides", id: string, on: boolean) =>
     setSelections((current) => {
@@ -120,6 +151,25 @@ export function MfcoQuoteBuilder() {
       return { ...current, quantities };
     });
   const quantityFor = (id: string) => (guestsOk ? <Quantity line={lineById.get(id)} guests={guests} onChange={setQuantity(id)} /> : null);
+
+  /** The plated salad upgrade, shown under whichever service is chosen. */
+  const platedSaladOption = (
+    <div className={`${optionCard} ml-7`}>
+      <div className="w-full">
+        <label className="flex cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            checked={selections.platedSalad}
+            onChange={(e) => update({ platedSalad: e.target.checked })}
+            className="mt-1.5 accent-burgundy"
+          />
+          <span className={optionLabel}>Plated salad</span>
+          <span className={optionPrice}>+{perPerson(mfcoService.platedSaladUpgrade)}</span>
+        </label>
+        {quantityFor(mfcoLineIds.platedSalad)}
+      </div>
+    </div>
+  );
 
   const checklist = (list: "appetizers" | "stations" | "desserts", items: (MenuItem & { unit?: "person" | "each" })[]) => (
     <div className="space-y-2">
@@ -197,37 +247,22 @@ export function MfcoQuoteBuilder() {
             <p className={sectionHint}>Linens, flatware, plates, glassware, staffing, bread + butter and a cutting cake are included.</p>
             <div className="space-y-2">
               <label className={optionCard}>
-                <input type="radio" name="service" checked={selections.service === "buffet"} onChange={() => update({ service: "buffet" })} className="mt-1.5 accent-burgundy" />
+                <input type="radio" name="service" checked={selections.service === "buffet"} onChange={() => setService("buffet")} className="mt-1.5 accent-burgundy" />
                 <span className={optionLabel}>Buffet (Tablescape)</span>
                 <span className={optionPrice}>Included</span>
               </label>
-              {selections.service === "buffet" && (
-                <div className={`${optionCard} ml-7`}>
-                  <div className="w-full">
-                    <label className="flex cursor-pointer items-start gap-3">
-                      <input
-                        type="checkbox"
-                        checked={selections.platedSalad}
-                        onChange={(e) => update({ platedSalad: e.target.checked })}
-                        className="mt-1.5 accent-burgundy"
-                      />
-                      <span className={optionLabel}>Plated salad</span>
-                      <span className={optionPrice}>+{perPerson(mfcoService.platedSaladUpgrade)}</span>
-                    </label>
-                    {quantityFor(mfcoLineIds.platedSalad)}
-                  </div>
-                </div>
-              )}
+              {selections.service === "buffet" && platedSaladOption}
               <div className={optionCard}>
                 <div className="w-full">
                   <label className="flex cursor-pointer items-start gap-3">
-                    <input type="radio" name="service" checked={selections.service === "plated"} onChange={() => update({ service: "plated" })} className="mt-1.5 accent-burgundy" />
+                    <input type="radio" name="service" checked={selections.service === "plated"} onChange={() => setService("plated")} className="mt-1.5 accent-burgundy" />
                     <span className={optionLabel}>Plated dinner</span>
                     <span className={optionPrice}>+{perPerson(mfcoService.platedUpgrade)}</span>
                   </label>
                   {quantityFor(mfcoLineIds.plated)}
                 </div>
               </div>
+              {plated && platedSaladOption}
             </div>
           </fieldset>
 
@@ -247,7 +282,16 @@ export function MfcoQuoteBuilder() {
 
           <fieldset>
             <legend className={sectionTitle}>Entrée</legend>
-            <p className={sectionHint}>Per person, with one salad and two sides.</p>
+            <p className={sectionHint}>
+              {plated
+                ? "Plated: choose one or more, then set how many guests get each. Guests you don't assign are split evenly."
+                : "Per person, with one salad and two sides."}
+            </p>
+            {plated && guestsOk && selections.platedEntrees.length > 0 && Number.isFinite(platedEntreeGuests) && platedEntreeGuests !== guests && (
+              <p role="status" className="-mt-2 mb-4 text-body-extra-small font-dm-sans text-burgundy">
+                The entrée counts add up to {platedEntreeGuests} of {guests} guests.
+              </p>
+            )}
             <div className="space-y-6">
               {entreeGroups.map((group) => (
                 <div key={group.id} className="space-y-2">
@@ -256,20 +300,40 @@ export function MfcoQuoteBuilder() {
                     <div key={item.id} className={optionCard}>
                       <div className="w-full">
                         <label className="flex cursor-pointer items-start gap-3">
-                          <input
-                            type="radio"
-                            name="entree"
-                            checked={selections.entree === item.id}
-                            onChange={() => update({ entree: item.id })}
-                            className="mt-1.5 accent-burgundy"
-                          />
+                          {plated ? (
+                            <input
+                              type="checkbox"
+                              checked={selections.platedEntrees.includes(item.id)}
+                              onChange={(e) => togglePlatedEntree(item.id, e.target.checked)}
+                              className="mt-1.5 accent-burgundy"
+                            />
+                          ) : (
+                            <input
+                              type="radio"
+                              name="entree"
+                              checked={selections.entree === item.id}
+                              onChange={() => update({ entree: item.id })}
+                              className="mt-1.5 accent-burgundy"
+                            />
+                          )}
                           <span className={optionLabel}>
                             {item.name}
                             {tags(item)}
                           </span>
                           <span className={optionPrice}>{perPerson(item.price)}</span>
                         </label>
-                        {selections.entree === item.id && quantityFor(mfcoLineIds.entree)}
+                        {plated
+                          ? selections.platedEntrees.includes(item.id) &&
+                            guestsOk && (
+                              <Quantity
+                                line={lineById.get(platedEntreeLineId(item.id))}
+                                guests={guests}
+                                onChange={setQuantity(platedEntreeLineId(item.id))}
+                                custom={platedEntreeLineId(item.id) in selections.quantities}
+                                resetLabel="Split evenly"
+                              />
+                            )
+                          : selections.entree === item.id && quantityFor(mfcoLineIds.entree)}
                       </div>
                     </div>
                   ))}
@@ -371,7 +435,7 @@ export function MfcoQuoteBuilder() {
             <button type="button" onClick={download} disabled={pending || !ready} className={`${button} bg-burgundy text-white hover:bg-pink hover:text-burgundy`}>
               {pending ? "Working…" : "Download PDF"}
             </button>
-            {quote !== null && selections.entree === null && <p className="mt-2 text-center text-label-small text-gray">Choose an entrée to download the PDF.</p>}
+            {quote !== null && !hasEntree && <p className="mt-2 text-center text-label-small text-gray">Choose an entrée to download the PDF.</p>}
           </div>
           <div role="status" className="mt-3 text-center text-body-extra-small">
             {result?.status === "success" && <p className="text-burgundy">Downloaded {result.filename}.</p>}

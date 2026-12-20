@@ -19,7 +19,7 @@ export const mfcoIncluded = [
 export const mfcoService = {
   /** Plated dinner service upgrade, per person. */
   platedUpgrade: 8,
-  /** Plated salad with the Tablescape Buffet, per person. */
+  /** Plated salad upgrade, per person (Tablescape Buffet or plated dinner). */
   platedSaladUpgrade: 4,
 };
 
