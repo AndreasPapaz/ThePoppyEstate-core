@@ -16,11 +16,12 @@ export type PlaceCategory =
   | "shopping"
   | "casino"
   | "park"
-  | "theater";
+  | "theater"
+  | "market";
 
 export type AttractionCategory = Extract<
   PlaceCategory,
-  "shopping" | "casino" | "park" | "theater"
+  "shopping" | "casino" | "park" | "theater" | "market"
 >;
 
 /** 0 = Sunday … 6 = Saturday. */
@@ -47,6 +48,13 @@ export type Place = {
   distanceFromVenue: string;
   website?: string;
   hours: Hours;
+  /**
+   * For seasonal places: the yearly "MM-DD" range (inclusive) when it is open.
+   * Outside it, or for a tour with no date, the place is never suggested.
+   */
+  season?: { from: string; to: string };
+  /** Hours for specific "YYYY-MM-DD" dates that replace `hours` that day; null means closed. */
+  dateHours?: Record<string, readonly [open: string, close: string] | null>;
   /** ISO date the hours/address were last checked. */
   lastVerified: string;
   /** Where the hours/address were checked. */
@@ -327,6 +335,37 @@ export const places: Place[] = [
 
   // — Attractions —
   {
+    id: "christkindlmarket-aurora",
+    name: "Christkindlmarket Aurora",
+    categories: ["market"],
+    description:
+      "A German-style Christmas market by the Fox River: roasted nuts, fresh pretzels, bratwurst, hot spiced wine, festive music and vendors from around the world. Admission is free.",
+    address: "RiverEdge Park, 360 N Broadway, Aurora, IL 60505",
+    lat: 41.7666,
+    lng: -88.3127,
+    distanceFromVenue: "5 min drive",
+    website: "https://www.enjoyaurora.com/christkindlmarket/",
+    // Regular season: Thursday–Sunday only.
+    hours: {
+      0: ["11:00", "18:00"],
+      4: ["11:00", "19:00"],
+      5: ["11:00", "21:00"],
+      6: ["11:00", "21:00"],
+    },
+    season: { from: "11-20", to: "12-24" },
+    // 2026 special hours. Update these each season.
+    dateHours: {
+      "2026-11-25": ["11:00", "19:00"],
+      "2026-11-26": ["11:00", "16:00"],
+      "2026-12-21": ["11:00", "19:00"],
+      "2026-12-22": ["11:00", "19:00"],
+      "2026-12-23": ["11:00", "19:00"],
+      "2026-12-24": ["11:00", "16:00"],
+    },
+    lastVerified: "2026-12-19",
+    source: "enjoyaurora.com/christkindlmarket (2026 season)",
+  },
+  {
     id: "phillips-park-zoo",
     name: "Phillips Park & Zoo",
     categories: ["park"],
@@ -399,7 +438,7 @@ export const bands: TimeBand[] = [
     to: "11:59",
     before: ["coffee"],
     after: ["lunch", "brewery"],
-    attractions: ["park", "shopping", "casino"],
+    attractions: ["market", "park", "shopping", "casino"],
   },
   {
     id: "afternoon",
@@ -407,7 +446,7 @@ export const bands: TimeBand[] = [
     to: "15:59",
     before: ["coffee", "bakery"],
     after: ["brewery"],
-    attractions: ["shopping", "park", "casino"],
+    attractions: ["market", "shopping", "park", "casino"],
   },
   {
     id: "evening",
@@ -415,7 +454,7 @@ export const bands: TimeBand[] = [
     to: "19:00",
     before: ["drinks"],
     after: ["dinner"],
-    attractions: ["casino", "shopping", "park"],
+    attractions: ["market", "casino", "shopping", "park"],
   },
 ];
 
@@ -424,6 +463,7 @@ export const attractionLabels: Record<AttractionCategory, string> = {
   casino: "Casino",
   park: "Park",
   theater: "Theater",
+  market: "Holiday market",
 };
 
 export const stopLabels = {

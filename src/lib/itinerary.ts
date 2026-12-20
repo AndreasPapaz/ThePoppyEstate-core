@@ -193,16 +193,32 @@ export type Window = { start: number; end: number };
 /** Without a date, a place counts as open if the window fits its hours on at least this many days. */
 export const MIN_OPEN_DAYS_WITHOUT_DATE = 4;
 
-function openOnDay(place: Place, day: Weekday, window: Window): boolean {
-  const range = place.hours[day];
-  if (!range) return false;
-  return toMinutes(range[0]) <= window.start && window.end <= toMinutes(range[1]);
+/** The day a check is for: a full tour date, just a weekday, or unknown (null). */
+export type Day = TourDate | Weekday | null;
+
+const fits = (range: readonly [string, string] | null | undefined, window: Window): boolean =>
+  !!range && toMinutes(range[0]) <= window.start && window.end <= toMinutes(range[1]);
+
+/** Is "YYYY-MM-DD" inside a yearly "MM-DD" season (inclusive; may wrap past New Year)? */
+export function inSeason(iso: string, season: { from: string; to: string }): boolean {
+  const md = iso.slice(5);
+  return season.from <= season.to ? season.from <= md && md <= season.to : md >= season.from || md <= season.to;
 }
 
-/** Is `place` open for the whole visit window, on `weekday` or (no date) on most days? */
-export function isOpen(place: Place, window: Window, weekday?: Weekday | null): boolean {
-  if (weekday !== undefined && weekday !== null) return openOnDay(place, weekday, window);
-  const days = ([0, 1, 2, 3, 4, 5, 6] as const).filter((d) => openOnDay(place, d, window));
+/**
+ * Is `place` open for the whole visit window on that day? With no date, a place
+ * counts as open if the window fits its hours on most weekdays. Seasonal places
+ * need a real date inside their season.
+ */
+export function isOpen(place: Place, window: Window, day: Day = null): boolean {
+  if (typeof day === "object" && day !== null) {
+    if (place.season && !inSeason(day.iso, place.season)) return false;
+    if (place.dateHours && day.iso in place.dateHours) return fits(place.dateHours[day.iso], window);
+    return fits(place.hours[day.weekday], window);
+  }
+  if (place.season) return false;
+  if (day !== null) return fits(place.hours[day], window);
+  const days = ([0, 1, 2, 3, 4, 5, 6] as const).filter((d) => fits(place.hours[d], window));
   return days.length >= MIN_OPEN_DAYS_WITHOUT_DATE;
 }
 
@@ -213,11 +229,11 @@ export function isOpen(place: Place, window: Window, weekday?: Weekday | null): 
 export function pickPlace(
   categories: readonly PlaceCategory[],
   window: Window,
-  weekday: Weekday | null,
+  day: Day,
   places: Place[] = defaultPlaces,
 ): { place: Place; category: PlaceCategory } | null {
   for (const category of categories) {
-    const place = places.find((p) => p.categories.includes(category) && isOpen(p, window, weekday));
+    const place = places.find((p) => p.categories.includes(category) && isOpen(p, window, day));
     if (place) return { place, category };
   }
   return null;
@@ -277,8 +293,7 @@ export function availableAttractions(
 ): AttractionCategory[] {
   const band = getBand(params.minutes);
   const window = windows(params.minutes).attraction;
-  const weekday = params.date?.weekday ?? null;
-  return band.attractions.filter((c) => pickPlace([c], window, weekday, places) !== null);
+  return band.attractions.filter((c) => pickPlace([c], window, params.date, places) !== null);
 }
 
 function placeStop(key: StopKey, minutes: number, label: string, place: Place): Omit<Stop, "pin"> {
@@ -348,7 +363,7 @@ function pickedLabel(slot: "before" | "after" | "attraction", place: Place, band
 /** Is a place open for a slot's window? For warning staff about a choice; the couple's page shows it regardless. */
 export function isOpenForSlot(placeId: string, slot: "before" | "after" | "attraction", params: Pick<TourParams, "minutes" | "date">): boolean {
   const place = defaultPlaces.find((p) => p.id === placeId);
-  return place ? isOpen(place, windows(params.minutes)[slot], params.date?.weekday ?? null) : false;
+  return place ? isOpen(place, windows(params.minutes)[slot], params.date) : false;
 }
 
 /**
@@ -361,7 +376,7 @@ export function buildItinerary(
   places: Place[] = defaultPlaces,
 ): Itinerary {
   const { minutes } = params;
-  const weekday = params.date?.weekday ?? null;
+  const day = params.date;
   const band = getBand(minutes);
   const w = windows(minutes);
 
@@ -377,13 +392,13 @@ export function buildItinerary(
   const before = pickedBefore
     ? { place: pickedBefore, label: pickedLabel("before", pickedBefore, band) }
     : (() => {
-        const p = pickPlace(band.before, w.before, weekday, places);
+        const p = pickPlace(band.before, w.before, day, places);
         return p ? { place: p.place, label: slotLabel("before", p.category) } : null;
       })();
   const after = pickedAfter
     ? { place: pickedAfter, label: pickedLabel("after", pickedAfter, band) }
     : (() => {
-        const p = pickPlace(band.after, w.after, weekday, places);
+        const p = pickPlace(band.after, w.after, day, places);
         return p ? { place: p.place, label: slotLabel("after", p.category) } : null;
       })();
 
@@ -394,7 +409,7 @@ export function buildItinerary(
     : attraction && available.includes(attraction)
       ? attraction
       : (available[0] ?? null);
-  const attractionPick = pickedLast ? { place: pickedLast } : chosen ? pickPlace([chosen], w.attraction, weekday, places) : null;
+  const attractionPick = pickedLast ? { place: pickedLast } : chosen ? pickPlace([chosen], w.attraction, day, places) : null;
 
   const tourStart = minutes + OFFSETS.tourStart;
   const stops: Omit<Stop, "pin">[] = [

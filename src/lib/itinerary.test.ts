@@ -6,6 +6,7 @@ import {
   buildItinerary,
   formatTime,
   getBand,
+  inSeason,
   isOpen,
   isOpenForSlot,
   OFFSETS,
@@ -288,5 +289,46 @@ describe("staff-chosen stops", () => {
     // Saddle Up at Q opens at 5 PM, Wednesday–Saturday.
     expect(isOpenForSlot("saddle-up-at-q", "after", parseTourParams({ time: "17:00", date: "2027-03-17" }))).toBe(true);
     expect(isOpenForSlot("saddle-up-at-q", "after", parseTourParams({ time: "10:00", date: "2027-03-17" }))).toBe(false);
+  });
+});
+
+describe("seasonal places: Christkindlmarket", () => {
+  const market = "christkindlmarket-aurora";
+
+  it("is the default last stop on a market day", () => {
+    // 2026-12-19 is a Saturday; an 11:00 tour's last stop is 1:30–2:30 PM.
+    const { attraction, stops } = buildItinerary(at("11:00", "2026-12-19"));
+    expect(attraction).toBe("market");
+    expect(stops[3]).toMatchObject({ label: "Holiday market", placeId: market });
+  });
+
+  it("is offered alongside the usual attractions in season", () => {
+    expect(availableAttractions(at("11:00", "2026-12-19"))).toEqual(["market", "park", "shopping", "casino"]);
+  });
+
+  it("is never suggested outside the season or without a date", () => {
+    expect(availableAttractions(at("11:00", "2026-11-19"))).not.toContain("market"); // Thursday, day before
+    expect(availableAttractions(at("11:00", "2026-12-26"))).not.toContain("market"); // Saturday after
+    expect(availableAttractions(at("11:00", "2027-03-13"))).not.toContain("market");
+    expect(availableAttractions(at("11:00"))).not.toContain("market");
+  });
+
+  it("follows its weekly hours: closed Monday–Wednesday", () => {
+    expect(availableAttractions(at("11:00", "2026-12-07"))).not.toContain("market"); // Monday
+    expect(availableAttractions(at("11:00", "2026-12-10"))).toContain("market"); // Thursday
+  });
+
+  it("uses special hours for listed dates", () => {
+    // Mon Dec 21 is open 11–7 by special hours.
+    expect(availableAttractions(at("11:00", "2026-12-21"))).toContain("market");
+    // Christmas Eve closes at 4 PM: a 2:00 PM tour's last stop (4:30) is too late.
+    expect(availableAttractions(at("11:00", "2026-12-24"))).toContain("market");
+    expect(availableAttractions(at("14:00", "2026-12-24"))).not.toContain("market");
+  });
+
+  it("checks the season by month and day, including wrap-around", () => {
+    expect(inSeason("2027-11-20", { from: "11-20", to: "12-24" })).toBe(true);
+    expect(inSeason("2027-12-25", { from: "11-20", to: "12-24" })).toBe(false);
+    expect(inSeason("2027-01-03", { from: "12-01", to: "01-06" })).toBe(true);
   });
 });

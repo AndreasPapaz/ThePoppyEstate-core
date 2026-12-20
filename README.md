@@ -79,6 +79,12 @@ checks every place's coordinates, hours format and categories. Places are
 suggested in list order within a category, so move a favorite higher to suggest
 it first.
 
+**Seasonal places.** A place with a `season` (yearly `"MM-DD"` range) is only
+suggested for tour dates inside it, never for links without a date. `dateHours`
+overrides the weekly hours on specific dates, e.g. holidays. The Christkindlmarket
+(Nov 20 – Dec 24) is the default last stop on market days. Before each season,
+update its `season` and `dateHours` from enjoyaurora.com/christkindlmarket.
+
 ## Instant quotes
 
 After someone submits the inquiry form (`/contact` or `/promo-inquire`), the form is replaced straight away by the quote builder, opening with a short thank-you line. It is pre-filled with the inquiry's event type, date and guest count, which the visitor can edit at the top. They pick venue add-ons and a bar package (or No bar), and totals update as they choose. Below the quote, "What's included with your rental" lists the amenities every rental comes with.
