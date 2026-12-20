@@ -44,6 +44,9 @@ export const emptyMfcoSelections: MfcoSelections = {
 
 export type MfcoSection = "dinner" | "appetizers" | "stations" | "desserts";
 
+/** Section order on the estimate PDF: appetizers first, then dinner, then desserts. */
+export const mfcoPdfSectionOrder: MfcoSection[] = ["appetizers", "stations", "dinner", "desserts"];
+
 export type MfcoLine = {
   id: string;
   section: MfcoSection;

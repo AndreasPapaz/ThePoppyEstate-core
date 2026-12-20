@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chosenEntrees, emptyMfcoSelections, formatCents, mfcoLineDetail, mfcoServiceLabel, platedEntreeCounts, priceMfco, validateMfco, type MfcoSelections } from "./pricing";
+import { chosenEntrees, emptyMfcoSelections, formatCents, mfcoLineDetail, mfcoPdfSectionOrder, mfcoServiceLabel, platedEntreeCounts, priceMfco, validateMfco, type MfcoSelections } from "./pricing";
 
 const menu = (changes: Partial<MfcoSelections>): MfcoSelections => ({ ...emptyMfcoSelections, ...changes });
 const amounts = (guests: number, selections: MfcoSelections) => priceMfco(guests, selections).lines.map((l) => [l.id, l.quantity, l.amount]);
@@ -46,6 +46,10 @@ describe("MF+Co. pricing", () => {
       ["plated-service", 100, 80_000],
       ["plated-salad", 60, 24_000],
     ]);
+  });
+
+  it("orders the estimate with appetizers first, then dinner, then desserts", () => {
+    expect(mfcoPdfSectionOrder).toEqual(["appetizers", "stations", "dinner", "desserts"]);
   });
 
   it("names the service on the estimate", () => {
