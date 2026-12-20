@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { parseDayOfParams } from "@/lib/dayof";
+import { DayOfView } from "./DayOfView";
+
+const html = (raw: Record<string, string | string[]>) =>
+  renderToStaticMarkup(createElement(DayOfView, { choices: parseDayOfParams(raw, "couple") }));
+
+describe("view-only day-of page", () => {
+  const page = html({
+    type: "reception",
+    start: "16:00",
+    service: "buffet",
+    rehearsal: "1",
+    date: "2028-10-07",
+    names: "Sam & Alex",
+    ev: "18:00~15~Hora",
+    ov: "cake~17:40~Cake + sparklers",
+    hide: "toast",
+    access: "09:30",
+  });
+
+  it("shows the couple's timeline with staff edits and their moments", () => {
+    for (const text of ["Sam &amp; Alex", "Rehearsal day", "Friday, October 6, 2028", "Hora", "Your moment · 15 min", "Cake + sparklers", "5:40pm", "Party is over!"]) {
+      expect(page).toContain(text);
+    }
+    expect(page).not.toContain("Welcome toast");
+  });
+
+  it("has nothing to edit, no staff rows and no way back to the builder", () => {
+    for (const tag of ["<input", "<select", "<textarea", "<button", "<form"]) expect(page).not.toContain(tag);
+    for (const text of ["Venue access", "Vendor arrival", "Behind the scenes", "Bar closes", "access="]) expect(page).not.toContain(text);
+    expect(page).not.toMatch(/href="\/dayof-itinerary(\?|")/);
+  });
+
+  it("links to the couple PDF of the same timeline", () => {
+    expect(page).toContain('href="/dayof-itinerary/pdf?type=reception&amp;start=16:00');
+    expect(page).toContain("ev=18:00~15~Hora");
+  });
+});

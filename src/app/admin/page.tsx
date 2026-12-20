@@ -18,6 +18,11 @@ const tools = [
     title: "Create an itinerary",
     description: "Make a couple's tour-day itinerary link to send before their tour.",
   },
+  {
+    href: "/admin/dayof-itinerary",
+    title: "Day-of timeline",
+    description: "Build a wedding-day timeline with the behind-the-scenes rows, or open a couple's timeline link.",
+  },
 ];
 
 export default async function AdminHome() {

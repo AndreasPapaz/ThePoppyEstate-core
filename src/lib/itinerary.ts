@@ -108,7 +108,7 @@ const timeSchema = z
   .transform((t) => toHHMM(toMinutes(t)))
   .refine((t) => toMinutes(t) >= toMinutes(EARLIEST_TOUR) && toMinutes(t) <= toMinutes(LATEST_TOUR));
 
-const dateSchema = z
+export const dateSchema = z
   .string()
   .trim()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
