@@ -59,12 +59,21 @@ describe("staff events", () => {
 });
 
 describe("row visibility", () => {
-  it("hides a couple row from couples, or shows a staff row to them", () => {
-    const c = parseDayOfParams({ vis: ["cake~staff", "bar-closes~all"] }, "staff");
+  it("shows behind-the-scenes rows to couples unless staff make them staff-only", () => {
+    expect(row(parseDayOfParams({}, "staff"), "bar-closes", "couple")?.label).toBe("Bar closes");
+    const c = parseDayOfParams({ vis: ["cake~staff", "bar-closes~staff"] }, "staff");
     expect(row(c, "cake", "couple")).toBeUndefined();
-    expect(row(c, "cake")?.audience).toBe("staff");
-    expect(row(c, "bar-closes", "couple")?.label).toBe("Bar closes");
+    expect(row(c, "bar-closes", "couple")).toBeUndefined();
+    expect(row(c, "bar-closes")?.audience).toBe("staff");
     expect(row(c, "bar-closes")?.edited).toBe(true);
+  });
+
+  it("gives couples the venue access time staff chose, without an edit", () => {
+    const c = parseDayOfParams({ access: "09:30" }, "staff");
+    const couple = parseDayOfLink(buildDayOfUrl("https://x.test", c), "couple")!;
+    expect(row(couple, "access", "couple")?.time).toBe(h("09:30"));
+    expect(row(couple, "vendors", "couple")?.time).toBe(h("09:30"));
+    expect(buildDayOfUrl("https://x.test", parseDayOfParams({}, "staff"))).not.toContain("access");
   });
 
   it("can show venue access to everyone, at the time staff see", () => {
@@ -74,10 +83,10 @@ describe("row visibility", () => {
   });
 
   it("drops edits to staff-only rows from couple links", () => {
-    const c = parseDayOfParams({ ov: ["bar-closes~22:00~Bar shuts", "cake~19:40~Cake!"], hide: "tpe-closes" }, "staff");
+    const c = parseDayOfParams({ ov: ["bar-closes~22:00~Bar shuts", "cake~19:40~Cake!"], vis: "bar-closes~staff" }, "staff");
     const couple = coupleChoices(c);
-    expect(Object.keys(couple.overrides)).toEqual(["cake"]);
-    expect(parseDayOfParams({ ov: "bar-closes~22:00~Bar shuts" }, "couple").overrides).toEqual({});
+    expect(couple.overrides).toEqual({ "bar-closes": { hidden: true }, cake: c.overrides.cake });
+    expect(parseDayOfParams({ ov: "bar-closes~22:00~Bar shuts", vis: "bar-closes~staff" }, "couple").overrides).toEqual({ "bar-closes": { hidden: true } });
   });
 });
 

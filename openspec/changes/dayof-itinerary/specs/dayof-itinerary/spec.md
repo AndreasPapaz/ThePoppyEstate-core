@@ -138,12 +138,12 @@ The system SHALL let the couple drag a custom event onto a position in the timel
 - **WHEN** a couple types 7:05pm into a custom event's time field without dragging
 - **THEN** the event is placed exactly as if it had been dropped there
 
-### Requirement: Couple view hides behind-the-scenes rows
-The couple page SHALL NOT show behind-the-scenes rows: venue access, vendor arrival, bar closes, bar reopens, salads pre-set and TPE closes.
+### Requirement: Couples see the behind-the-scenes rows
+The couple page SHALL show the behind-the-scenes rows (venue access, vendor arrival, bar closes, bar reopens, salads pre-set and TPE closes) like any other row, unless staff make a row staff-only.
 
-#### Scenario: Couple sees only their rows
+#### Scenario: Couple sees the behind-the-scenes rows
 - **WHEN** a couple views a plated onsite-ceremony timeline
-- **THEN** none of venue access, vendor arrival TBD, bar closes, bar reopens, salads pre-set or TPE closes appears
+- **THEN** venue access at 12:00pm, vendor arrival TBD, 6:45pm Bar closes and Salads pre-set, 7:45pm Bar reopens, 11:45pm Bar closes and 1:00am TPE closes appear among their rows
 
 ### Requirement: Timeline choices are kept in the link
 The system SHALL keep every choice, including custom events, in the page URL and update it as the couple makes changes, so that opening the same URL rebuilds the same timeline. The page SHALL offer a control that copies the link. Missing or invalid URL values SHALL fall back to defaults (onsite ceremony, 5:00pm, plated, rehearsal off) and the page SHALL never fail to render because of them. Invalid custom events SHALL be dropped individually.
@@ -163,12 +163,12 @@ The couple page SHALL be served at `/dayof-itinerary`, SHALL NOT be linked from 
 - **WHEN** a crawler requests `/dayof-itinerary`
 - **THEN** the page tells it not to index or follow, and the sitemap does not list it
 
-### Requirement: Staff view adds behind-the-scenes rows
-The system SHALL offer a staff version at `/admin/dayof-itinerary`, available only to signed-in staff and listed on the admin home. It SHALL accept the same choices and URL values as the couple page and SHALL additionally show the behind-the-scenes rows, visibly distinguished from couple rows, at the offsets in the scenarios.
+### Requirement: Staff view
+The system SHALL offer a staff version at `/admin/dayof-itinerary`, available only to signed-in staff and listed on the admin home. It SHALL accept the same choices and URL values as the couple page and show the same rows, plus any staff-only rows and events, which are visibly distinguished ("Behind the scenes").
 
-#### Scenario: Staff rows for plated onsite ceremony at 5:00pm
+#### Scenario: Behind-the-scenes rows for plated onsite ceremony at 5:00pm
 - **WHEN** staff view this timeline
-- **THEN** it also shows venue access at the chosen time with the note vendor arrival TBD, 6:45pm Bar closes and Salads pre-set, 7:45pm Bar reopens, 11:45pm Bar closes and 1:00am TPE closes
+- **THEN** it shows venue access at the chosen time with the note vendor arrival TBD, 6:45pm Bar closes and Salads pre-set, 7:45pm Bar reopens, 11:45pm Bar closes and 1:00am TPE closes
 
 #### Scenario: Buffet has no salad pre-set
 - **WHEN** staff view a buffet timeline
@@ -179,7 +179,7 @@ The system SHALL offer a staff version at `/admin/dayof-itinerary`, available on
 - **THEN** they are sent to the admin login, as with other admin tools
 
 ### Requirement: Staff choose the venue access time
-The staff view SHALL let staff choose the venue access time from a list of times between 8:00am and the start time in 30-minute steps, defaulting to 12:00pm, or the earliest listed time if 12:00pm is not before the start. Venue access SHALL NOT appear on the couple page or in links the couple copies.
+The staff view SHALL let staff choose the venue access time from a list of times between 8:00am and the start time in 30-minute steps, defaulting to 12:00pm, or the earliest listed time if 12:00pm is not before the start. Couples SHALL see venue access and vendor arrival at the time staff chose; couple links carry that time as a row time, not as the access setting.
 
 #### Scenario: Default venue access
 - **WHEN** staff open a 5:00pm timeline without choosing venue access
@@ -187,7 +187,7 @@ The staff view SHALL let staff choose the venue access time from a list of times
 
 #### Scenario: Staff change venue access
 - **WHEN** staff choose 9:30am
-- **THEN** the venue access row shows 9:30am
+- **THEN** the venue access row shows 9:30am, on the staff page and in the couple's link, view page and PDF
 
 ### Requirement: Staff can open a couple's link
 The staff view SHALL offer a field where staff paste a couple's `/dayof-itinerary` link. It SHALL then show that couple's timeline with the behind-the-scenes rows added.
@@ -235,15 +235,15 @@ Row edits and removals SHALL be kept in the link like every other choice, SHALL 
 - **THEN** the dancing time reads 3h 0m
 
 ### Requirement: Timeline can be saved as a PDF
-The couple page and the staff page SHALL each offer a control that downloads the current timeline as a PDF styled in the site's design language (cream page, centered logo, burgundy serif headings, the site's colors). The PDF SHALL show the names, the rehearsal section when on, the wedding date when given, each row's time and label, notes in italics, and the couple's own events marked "Your moment"; the staff PDF SHALL also tag behind-the-scenes rows.
+The couple page and the staff page SHALL each offer a control that downloads the current timeline as a PDF styled in the site's design language (cream page, centered logo, burgundy serif headings, the site's colors). The PDF SHALL show the names, the rehearsal section when on, the wedding date when given, each row's time and label, notes in italics, and the couple's own events marked "Your moment"; the staff PDF SHALL also include and tag staff-only rows.
 
 #### Scenario: Couple downloads a PDF
 - **WHEN** a couple with a reception-only, buffet, 4:00pm timeline and a 15-minute "Hora" at 6:00pm chooses to save a PDF
-- **THEN** a PDF file downloads showing the same rows and times as the page, with "Hora" marked as their own moment, the dancing time and the estimated 7-hour note
+- **THEN** a PDF file downloads showing the same rows and times as the page, with "Hora" marked as their own moment
 
-#### Scenario: Couple PDF has no behind-the-scenes rows
-- **WHEN** a couple downloads a PDF
-- **THEN** it contains none of venue access, vendor arrival, bar closes, bar reopens, salads pre-set or TPE closes
+#### Scenario: Couple PDF has no staff-only rows
+- **WHEN** staff make "TPE closes" staff-only and a couple downloads a PDF
+- **THEN** it contains the other behind-the-scenes rows but not TPE closes
 
 #### Scenario: Staff PDF includes behind-the-scenes rows
 - **WHEN** staff download a PDF from the staff page with venue access at 9:30am
@@ -270,7 +270,7 @@ Next to the PDF control, the couple page and the staff page SHALL each offer a c
 
 #### Scenario: Staff share a tailored timeline
 - **WHEN** staff rename "Cake cutting", set venue access to 9:30am and copy the view-only link
-- **THEN** the view page shows the renamed row, and neither venue access nor any other behind-the-scenes row
+- **THEN** the view page shows the renamed row and venue access at 9:30am, and no staff-only rows or notes
 
 #### Scenario: Saving from the view page
 - **WHEN** someone on the view page chooses to save a PDF
@@ -298,9 +298,9 @@ In edit mode, staff SHALL be able to rename, retime, remove, restore, or change 
 - **WHEN** staff set "Cake cutting" to Staff only
 - **THEN** the staff timeline tags it behind the scenes and the couple's link leaves it out
 
-#### Scenario: Showing a behind-the-scenes row
-- **WHEN** staff set "Bar closes" to Everyone
-- **THEN** couples see "Bar closes" at the same time staff do
+#### Scenario: Hiding a behind-the-scenes row from the couple
+- **WHEN** staff set "Bar closes" to Staff only
+- **THEN** the staff timeline tags it behind the scenes and couples no longer see it
 
 ### Requirement: Staff notes on rows and events
 Staff SHALL be able to add a note of up to 200 characters to any row or event. Notes SHALL appear highlighted under the row on the staff page and in the staff PDF, and SHALL never appear in couple links, the couple page, the view page or the couple PDF.

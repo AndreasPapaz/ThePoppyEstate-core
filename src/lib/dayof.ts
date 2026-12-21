@@ -9,8 +9,10 @@
  * events only ever change how long people dance.
  *
  * Staff can also add their own events, edit or hide any row, choose who sees
- * each row (everyone or staff only), shift the whole day and add notes. Anything
- * staff-only is dropped from couple links (see `coupleChoices`).
+ * each row (everyone or staff only), shift the whole day and add notes. Every row,
+ * including the behind-the-scenes ones (bar closes, venue access…), is shown to
+ * everyone unless staff make it staff-only. Anything staff-only is dropped from
+ * couple links (see `coupleChoices`).
  */
 import { z } from "zod";
 import { dateSchema, toHHMM, type RawSearchParams, type TourDate } from "@/lib/itinerary";
@@ -134,7 +136,7 @@ export const MAX_STAFF_EVENT_DURATION = 180;
 export const MAX_NOTES = 600;
 /** A staff note on one row or event. */
 export const MAX_ROW_NOTE = 200;
-/** Rows outside the template that staff can still edit, hide or show to everyone. */
+/** Rows outside the template (venue access, vendor arrival) that staff can still edit, hide or make staff-only. */
 export const STAFF_ROW_IDS = ["access", "vendors"] as const;
 export const START_EARLIEST = 10 * 60;
 export const START_LATEST = 18 * 60;
@@ -189,8 +191,8 @@ export const TEMPLATE: readonly TemplateRow[] = [
   { id: "bar-call", label: "15 minute call for cocktail hour bar", offset: 75, anchor: "start", audience: "couple", kind: "row" },
   { id: "upstairs", label: "Cocktail hour ends, DJ invites guests upstairs", offset: 90, anchor: "start", audience: "couple", kind: "row" },
   { id: "seated", label: "Guests seated upstairs, wedding party gets ready for introductions", offset: 105, anchor: "start", audience: "couple", kind: "row" },
-  { id: "bar-closes-dinner", label: "Bar closes", offset: 105, anchor: "start", audience: "staff", kind: "note" },
-  { id: "salads-preset", label: "Salads pre-set", offset: 105, anchor: "start", audience: "staff", kind: "note", services: ["plated"] },
+  { id: "bar-closes-dinner", label: "Bar closes", offset: 105, anchor: "start", audience: "couple", kind: "note" },
+  { id: "salads-preset", label: "Salads pre-set", offset: 105, anchor: "start", audience: "couple", kind: "note", services: ["plated"] },
   { id: "intros", label: "Wedding party + family introductions", offset: 110, anchor: "start", audience: "couple", kind: "row" },
   { id: "cake", label: "Cake cutting", offset: 115, anchor: "start", audience: "couple", kind: "row" },
   { id: "toast", label: "Welcome toast + blessing", offset: 120, anchor: "start", audience: "couple", kind: "row" },
@@ -208,15 +210,15 @@ export const TEMPLATE: readonly TemplateRow[] = [
   { id: "speeches-buffet", label: "After last table goes through buffet, speeches", offset: 150, anchor: "start", audience: "couple", kind: "row", services: ["buffet"] },
   { id: "speeches-plated", label: "After last table is plated, speeches", offset: 155, anchor: "start", audience: "couple", kind: "row", services: ["plated"] },
   { id: "downstairs", label: "Guests invited back downstairs for dancing, dessert + coffee", offset: 165, anchor: "start", audience: "couple", kind: "row" },
-  { id: "bar-reopens", label: "Bar reopens", offset: 165, anchor: "start", audience: "staff", kind: "note" },
+  { id: "bar-reopens", label: "Bar reopens", offset: 165, anchor: "start", audience: "couple", kind: "note" },
   { id: "first-dance", label: "First dance", offset: 180, anchor: "start", audience: "couple", kind: "row" },
   { id: "father-daughter", label: "Father/daughter dance", offset: 180, anchor: "start", audience: "couple", kind: "note" },
   { id: "mother-son", label: "Mother/son dance", offset: 180, anchor: "start", audience: "couple", kind: "note" },
   { id: "dance", label: "Open dance floor", offset: 195, anchor: "start", audience: "couple", kind: "row" },
   { id: "last-call", label: "Last call for bar", offset: -30, anchor: "end", audience: "couple", kind: "row" },
-  { id: "bar-closes", label: "Bar closes", offset: -15, anchor: "end", audience: "staff", kind: "row" },
+  { id: "bar-closes", label: "Bar closes", offset: -15, anchor: "end", audience: "couple", kind: "row" },
   { id: "party-over", label: "Party is over!", offset: 0, anchor: "end", audience: "couple", kind: "row" },
-  { id: "tpe-closes", label: "TPE closes", offset: 60, anchor: "end", audience: "staff", kind: "row" },
+  { id: "tpe-closes", label: "TPE closes", offset: 60, anchor: "end", audience: "couple", kind: "row" },
 ];
 
 // ─── Time helpers ────────────────────────────────────────────────────────────
@@ -359,8 +361,8 @@ export function buildTimeline(choices: DayOfChoices, mode: DayOfMode = "couple")
   // anything else, so custom-event placement above is unaffected by pins.
   const access = resolveAccess(choices.access, start);
   const base: { key: string; label: string; time: number; kind: "row" | "note"; audience: Audience; order: number }[] = [
-    { key: "access", label: "Venue access begins", time: access, kind: "row", audience: "staff", order: -2 },
-    { key: "vendors", label: "Vendor arrival TBD", time: access, kind: "note", audience: "staff", order: -1 },
+    { key: "access", label: "Venue access begins", time: access, kind: "row", audience: defaultRowAudience("access"), order: -2 },
+    { key: "vendors", label: "Vendor arrival TBD", time: access, kind: "note", audience: defaultRowAudience("vendors"), order: -1 },
     ...working.map((w) => ({ key: w.row.id, label: w.label, time: w.time, kind: w.row.kind, audience: w.row.audience, order: w.order })),
   ];
   const removed: { key: string; label: string }[] = [];
@@ -491,11 +493,16 @@ export function shiftTimeline(choices: DayOfChoices, delta: number): DayOfChoice
  * edits to staff-only rows. A row staff made visible to everyone keeps a pinned
  * time, so the couple sees the same time staff do.
  */
+/** Who sees a row before any staff edit: every template row, venue access and vendor arrival default to everyone. */
+export function defaultRowAudience(id: string): Audience {
+  return TEMPLATE.find((r) => r.id === id)?.audience ?? "couple";
+}
+
 export function coupleChoices(choices: DayOfChoices): DayOfChoices {
   const staffRows = buildTimeline(choices, "staff");
   const overrides: Record<string, RowOverride> = {};
   for (const [id, ov] of Object.entries(choices.overrides)) {
-    const defaultAudience = TEMPLATE.find((r) => r.id === id)?.audience ?? "staff";
+    const defaultAudience = defaultRowAudience(id);
     const audience = ov.audience ?? defaultAudience;
     if (audience === "staff") {
       // A row couples normally see that staff made staff-only: tell the couple's
@@ -509,6 +516,13 @@ export function coupleChoices(choices: DayOfChoices): DayOfChoices {
       kept.time = staffRows.rows.find((r) => r.key === id)?.time ?? resolveAccess(choices.access, choices.start);
     }
     if (kept.label !== undefined || kept.time !== undefined || kept.hidden || kept.audience !== undefined) overrides[id] = kept;
+  }
+  // Couples see venue access and vendor arrival, but their links carry no access
+  // time: pin these rows to the time staff chose when it isn't the default.
+  for (const id of STAFF_ROW_IDS) {
+    if (choices.overrides[id]) continue;
+    const time = staffRows.rows.find((r) => r.key === id)?.time;
+    if (time !== undefined && time !== resolveAccess(null, choices.start)) overrides[id] = { time };
   }
   return {
     ...choices,
@@ -635,7 +649,7 @@ export function parseDayOfParams(raw: RawSearchParams, mode: DayOfMode = "couple
   // Couples get nothing staff-only: drop edits to rows only staff see.
   if (mode === "couple") {
     for (const id of Object.keys(overrides)) {
-      const defaultAudience = TEMPLATE.find((r) => r.id === id)?.audience ?? "staff";
+      const defaultAudience = defaultRowAudience(id);
       const audience = overrides[id].audience ?? defaultAudience;
       if (audience === "staff") {
         if (defaultAudience === "couple") overrides[id] = { hidden: true };

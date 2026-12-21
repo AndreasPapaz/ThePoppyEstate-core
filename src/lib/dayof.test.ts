@@ -63,12 +63,16 @@ describe("time helpers", () => {
 describe("buildTimeline: template", () => {
   it("builds the plated 7-hour 5:00pm onsite ceremony timeline", () => {
     expect(lines(choices())).toEqual([
+      "12:00pm Venue access begins",
+      "12:00pm Vendor arrival TBD",
       "5:00pm Ceremony onsite",
       "5:30pm Ceremony ends + cocktail hour begins",
       "5:30pm Plate of apps + drink of choice in bridal suite for couple",
       "6:15pm 15 minute call for cocktail hour bar",
       "6:30pm Cocktail hour ends, DJ invites guests upstairs",
       "6:45pm Guests seated upstairs, wedding party gets ready for introductions",
+      "6:45pm Bar closes",
+      "6:45pm Salads pre-set",
       "6:50pm Wedding party + family introductions",
       "6:55pm Cake cutting",
       "7:00pm Welcome toast + blessing",
@@ -76,18 +80,25 @@ describe("buildTimeline: template", () => {
       "7:15pm Entrees served",
       "7:35pm After last table is plated, speeches",
       "7:45pm Guests invited back downstairs for dancing, dessert + coffee",
+      "7:45pm Bar reopens",
       "8:00pm First dance",
       "8:00pm Father/daughter dance",
       "8:00pm Mother/son dance",
       "8:15pm Open dance floor",
       "11:30pm Last call for bar",
+      "11:45pm Bar closes",
       "12:00am Party is over!",
+      "1:00am TPE closes",
     ]);
     const t = buildTimeline(choices());
     expect(t.dancingMinutes).toBe(195);
     expect(t.shortDancing).toBe(false);
     expect(t.rows.filter((r) => r.kind === "note").map((r) => r.label)).toEqual([
+      "Vendor arrival TBD",
       "Plate of apps + drink of choice in bridal suite for couple",
+      "Bar closes",
+      "Salads pre-set",
+      "Bar reopens",
       "Father/daughter dance",
       "Mother/son dance",
     ]);
@@ -98,14 +109,14 @@ describe("buildTimeline: template", () => {
     expect(buffet).toContain("7:05pm Tables dismissed to buffet in numerical order, starting with head table");
     expect(buffet).toContain("7:30pm After last table goes through buffet, speeches");
     expect(buffet.some((l) => /Salads|Entrees|is plated/.test(l))).toBe(false);
-    const shared = (l: string) => !/7:05pm|7:15pm|7:30pm|7:35pm/.test(l);
+    const shared = (l: string) => !/7:05pm|7:15pm|7:30pm|7:35pm|Salads pre-set/.test(l);
     expect(buffet.filter(shared)).toEqual(lines(choices()).filter(shared));
   });
 
-  it("moves every row with the start time", () => {
-    const at5 = buildTimeline(choices()).rows.map((r) => r.time);
-    const at4 = buildTimeline(choices({ start: h("16:00") })).rows.map((r) => r.time);
-    expect(at4).toEqual(at5.map((t) => t - 60));
+  it("moves every row with the start time, except venue access and vendor arrival", () => {
+    const dayRows = (c: DayOfChoices) => buildTimeline(c).rows.filter((r) => r.key !== "access" && r.key !== "vendors").map((r) => r.time);
+    expect(dayRows(choices({ start: h("16:00") }))).toEqual(dayRows(choices()).map((t) => t - 60));
+    expect(timeOf(choices({ start: h("16:00") }), "Venue access begins")).toBe("12:00pm");
     expect(timeOf(choices({ start: h("16:00") }), "Party is over!")).toBe("11:00pm");
   });
 
@@ -119,7 +130,7 @@ describe("buildTimeline: template", () => {
   it("reception only starts at guest arrival with no ceremony", () => {
     const rec = choices({ eventType: "reception" });
     const l = lines(rec);
-    expect(l[0]).toBe("5:00pm Guests arrive + cocktail hour begins");
+    expect(l[2]).toBe("5:00pm Guests arrive + cocktail hour begins");
     expect(l.some((x) => x.includes("Ceremony"))).toBe(false);
     expect(timeOf(rec, "15 minute call for cocktail hour bar")).toBe("5:45pm");
     expect(timeOf(rec, "Open dance floor")).toBe("7:45pm");
@@ -128,15 +139,12 @@ describe("buildTimeline: template", () => {
     expect(buildTimeline(rec).dancingMinutes).toBe(225);
   });
 
-  it("couple view hides every behind-the-scenes row", () => {
-    const labels = buildTimeline(choices()).rows.map((r) => r.label);
-    for (const hidden of ["Venue access begins", "Vendor arrival TBD", "Bar closes", "Bar reopens", "Salads pre-set", "TPE closes"]) {
-      expect(labels).not.toContain(hidden);
-    }
+  it("couples see the behind-the-scenes rows too", () => {
+    expect(lines(choices())).toEqual(lines(choices(), "staff"));
     expect(buildTimeline(choices()).access).toBeNull();
   });
 
-  it("staff view adds the behind-the-scenes rows", () => {
+  it("staff view has the behind-the-scenes rows, shown to everyone by default", () => {
     const staff = lines(choices(), "staff");
     expect(staff[0]).toBe("12:00pm Venue access begins");
     expect(staff[1]).toBe("12:00pm Vendor arrival TBD");
@@ -145,7 +153,7 @@ describe("buildTimeline: template", () => {
     expect(staff).toContain("7:45pm Bar reopens");
     expect(staff).toContain("11:45pm Bar closes");
     expect(staff.at(-1)).toBe("1:00am TPE closes");
-    expect(buildTimeline(choices(), "staff").rows.filter((r) => r.audience === "staff")).toHaveLength(7);
+    expect(buildTimeline(choices(), "staff").rows.filter((r) => r.audience === "staff")).toHaveLength(0);
   });
 
   it("staff view has no salad pre-set for buffet", () => {
@@ -206,7 +214,7 @@ describe("buildTimeline: custom events", () => {
 
   it("an event before the start sits at the top and moves nothing", () => {
     const c = choices({ events: [ev("look", "15:30", 30, "First look photos")] });
-    expect(lines(c).slice(0, 2)).toEqual(["3:30pm First look photos", "5:00pm Ceremony onsite"]);
+    expect(lines(c).slice(2, 4)).toEqual(["3:30pm First look photos", "5:00pm Ceremony onsite"]);
     expect(buildTimeline(c).dancingMinutes).toBe(195);
   });
 
@@ -218,7 +226,7 @@ describe("buildTimeline: custom events", () => {
 
   it("a custom event comes before a template row at the same time", () => {
     const l = lines(choices({ events: [ev("note", "17:30", 0, "Doves released")] }));
-    expect(l.slice(1, 3)).toEqual(["5:30pm Doves released", "5:30pm Ceremony ends + cocktail hour begins"]);
+    expect(l.slice(3, 5)).toEqual(["5:30pm Doves released", "5:30pm Ceremony ends + cocktail hour begins"]);
   });
 
   it("rejects an event after the party ends", () => {
@@ -361,8 +369,10 @@ describe("links", () => {
   it("round-trips a timeline through its link", () => {
     const url = buildDayOfUrl("https://www.thepoppyestate.com/", full);
     expect(url.startsWith("https://www.thepoppyestate.com/dayof-itinerary?type=reception&start=16:00&service=buffet")).toBe(true);
-    expect(parseDayOfLink(url)).toEqual({ ...full, access: null });
-    expect(parseDayOfLink(url, "staff")).toEqual({ ...full, access: null });
+    // The access time isn't in couple links, but venue access and vendor arrival keep the time staff chose.
+    const pinned = { access: { time: h("09:30") }, vendors: { time: h("09:30") } };
+    expect(parseDayOfLink(url)).toEqual({ ...full, access: null, overrides: pinned });
+    expect(parseDayOfLink(url, "staff")).toEqual({ ...full, access: null, overrides: pinned });
   });
 
   it("leaves access out of couple links but includes it for staff when asked", () => {
@@ -403,8 +413,8 @@ describe("staff row edits", () => {
     expect(lines(choices({ overrides: {} }))).toContain("6:55pm Cake cutting");
   });
 
-  it("couple view only lists removed couple rows", () => {
-    const c = choices({ overrides: { "tpe-closes": { hidden: true }, cake: { hidden: true } } });
+  it("couple view only lists removed rows couples see", () => {
+    const c = choices({ overrides: { "tpe-closes": { hidden: true, audience: "staff" }, cake: { hidden: true } } });
     expect(buildTimeline(c).removed.map((r) => r.key)).toEqual(["cake"]);
     expect(buildTimeline(c, "staff").removed.map((r) => r.key)).toEqual(["cake", "tpe-closes"]);
   });

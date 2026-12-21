@@ -15,7 +15,6 @@ import path from "node:path";
 import { Document, Image, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
 import {
   coupleChoices,
-  formatLength,
   buildTimeline,
   formatDayOfTime,
   formatDuration,
@@ -72,8 +71,6 @@ const s = StyleSheet.create({
   dayHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 8 },
   dayTitle: { fontFamily: SERIF, fontSize: 19, color: c.burgundy },
   dayDate: { fontFamily: SERIF_ITALIC, fontSize: 9, color: c.groundSoft, marginTop: 2 },
-  dancing: { fontSize: 8.5, color: c.green, textAlign: "right" },
-  estimate: { fontSize: 7.5, color: c.groundSoft, textAlign: "right", marginTop: 2 },
   rehearsal: { paddingBottom: 12, marginBottom: 12, borderBottomWidth: 0.75, borderBottomColor: c.rule },
   rehearsalText: { fontFamily: SERIF, fontSize: 10.5, color: c.ground, marginTop: 6 },
   warning: { borderLeftWidth: 3, borderLeftColor: c.gold, backgroundColor: c.butterBand, paddingVertical: 7, paddingHorizontal: 10, fontSize: 8, lineHeight: 1.4, marginBottom: 10 },
@@ -198,10 +195,6 @@ export function DayOfPdf({ choices: given, mode }: DayOfPdfProps) {
           <View>
             <Text style={s.dayTitle}>Wedding day</Text>
             {choices.date && <Text style={s.dayDate}>{choices.date.label}</Text>}
-          </View>
-          <View>
-            <Text style={s.dancing}>{formatDuration(t.dancingMinutes)} of open dancing</Text>
-            <Text style={s.estimate}>Estimated {formatLength(t.length)} event</Text>
           </View>
         </View>
 

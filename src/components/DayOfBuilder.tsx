@@ -715,7 +715,7 @@ export function DayOfBuilder({ initial, mode }: { initial: DayOfChoices; mode: D
               {staff && (
                 <div>
                   <label htmlFor="access" className={labelClass}>
-                    Venue access <span className="normal-case tracking-normal text-ground/60">(behind the scenes)</span>
+                    Venue access
                   </label>
                   <select
                     id="access"

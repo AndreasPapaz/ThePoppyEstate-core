@@ -78,8 +78,8 @@ The client keeps state in React and mirrors it to the URL with `history.replaceS
 ### 4. One builder component with a `mode`
 
 `DayOfBuilder` (client) takes `{ initial, mode: "couple" | "staff" }`:
-- `couple`: filters staff rows, hides the venue-access control, uses friendly copy.
-- `staff`: shows staff rows with a distinct style (for example a muted "Behind the scenes" tag), the venue-access select, and a "Paste a couple's link" field. The field parses the pasted URL's query with the same parser and replaces the current state.
+- `couple`: filters staff-only rows, hides the venue-access control, uses friendly copy. The behind-the-scenes template rows (venue access, vendor arrival, bar closes/reopens, salads pre-set, TPE closes) default to everyone, so couples see them; `coupleChoices` pins venue access and vendor arrival to the staff-chosen access time when it isn't the default, since couple links don't carry `access`.
+- `staff`: shows staff-only rows with a distinct style (for example a muted "Behind the scenes" tag), the venue-access select, and a "Paste a couple's link" field. The field parses the pasted URL's query with the same parser and replaces the current state.
 
 The public page renders inside `BrandShell`. The admin page renders inside the admin layout with `AdminHeader`, like `/admin/tour-day`.
 
@@ -129,7 +129,7 @@ Additive only: new routes, a new admin tile and possibly one dependency. To roll
 ### 8. PDF style and the view-only page
 
 - The PDF follows the page's design language: cream page, centered logo, uppercase eyebrow, burgundy serif headings, pink "Your moment" bands, blue "Behind the scenes" tags. Serriff ships only as woff2, which react-pdf renders as blank glyphs (tested), and its web license may not cover PDFs, so the PDF uses the built-in Times family as the serif. Swap in licensed TTF/OTF files to use Serriff.
-- `/dayof-itinerary/view` is a server component (`DayOfView`) that reads the same link values in couple mode, so it can't show staff rows or venue access and ships no editing code. It is noindex and not linked or in the sitemap. Its share link and PDF link both drop `access`.
+- `/dayof-itinerary/view` is a server component (`DayOfView`) that reads the same link values in couple mode, so it can't show staff-only rows and ships no editing code. It is noindex and not linked or in the sitemap. Its share link and PDF link both drop `access`.
 - Line guide: on the builder, the view page and the PDF, a thin vertical line runs between the times and the labels, with a dot at each row (filled for moments, hollow for notes, burgundy with a pink ring for the couple's own, blue for behind the scenes). It starts at the first dot and stops at the last. The page styles live in `src/components/dayofTimelineStyles.ts`, shared by the builder and the view page.
 
 ### 9. Full staff customization

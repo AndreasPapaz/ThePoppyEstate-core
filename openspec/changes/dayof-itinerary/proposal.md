@@ -12,7 +12,7 @@ Couples can't picture their wedding day until staff build a "Day of Schedule" by
 - Couples and staff can save the timeline as a PDF laid out like the "Day of Schedule" template. The staff PDF includes the behind-the-scenes rows.
 - Couples can add custom events (description, time, optional duration) by drag and drop, with a time field as a fallback. An event with no duration is a note and moves nothing. An event with a duration moves the later rows and shrinks the dance floor, with a warning when dancing drops below 90 minutes.
 - All choices are kept in the URL, like `/tour-day`, so a timeline can be bookmarked or sent to us.
-- New staff tool `/admin/dayof-itinerary`, behind admin login and listed on the admin home. It reads the same URL parameters and also shows behind-the-scenes rows (venue access, vendor arrival, bar closes/reopens, salads pre-set, TPE closes), with staff choosing the venue access time.
+- New staff tool `/admin/dayof-itinerary`, behind admin login and listed on the admin home. It reads the same URL parameters and shows the same timeline, including the behind-the-scenes rows couples also see (venue access, vendor arrival, bar closes/reopens, salads pre-set, TPE closes), with staff choosing the venue access time and able to make any row staff-only.
 
 Out of scope: saving timelines to a database, and changes to how timelines are shared.
 

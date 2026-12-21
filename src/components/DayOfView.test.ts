@@ -28,9 +28,10 @@ describe("view-only day-of page", () => {
     expect(page).not.toContain("Welcome toast");
   });
 
-  it("has nothing to edit, no staff rows and no way back to the builder", () => {
+  it("has nothing to edit, no staff-only rows and no way back to the builder", () => {
     for (const tag of ["<input", "<select", "<textarea", "<button", "<form"]) expect(page).not.toContain(tag);
-    for (const text of ["Venue access", "Vendor arrival", "Behind the scenes", "Bar closes", "access="]) expect(page).not.toContain(text);
+    for (const text of ["Behind the scenes", "access="]) expect(page).not.toContain(text);
+    for (const text of ["Venue access begins", "Vendor arrival TBD", "Bar closes", "TPE closes"]) expect(page).toContain(text);
     expect(page).not.toMatch(/href="\/dayof-itinerary(\?|")/);
   });
 

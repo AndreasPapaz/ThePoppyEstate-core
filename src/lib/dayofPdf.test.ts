@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_CHOICES, parseDayOfParams, type DayOfChoices } from "./dayof";
+import { coupleChoices, DEFAULT_CHOICES, parseDayOfParams, type DayOfChoices } from "./dayof";
 import { isValidElement, type ReactNode } from "react";
 import { DayOfPdf, dayOfPdfFilename, dayOfPdfResponse, renderDayOfPdf } from "./dayofPdf";
 
@@ -15,7 +15,7 @@ function pdfText(node: ReactNode): string[] {
   return [];
 }
 const text = (c: DayOfChoices, mode: "couple" | "staff") => pdfText(DayOfPdf({ choices: c, mode })).join("");
-const STAFF_ONLY = ["Venue access begins", "Vendor arrival TBD", "Bar closes", "Bar reopens", "Salads pre-set", "TPE closes"];
+const BEHIND_THE_SCENES = ["Venue access begins", "Vendor arrival TBD", "Bar closes", "Bar reopens", "Salads pre-set", "TPE closes"];
 
 const choices = (over: Partial<DayOfChoices> = {}): DayOfChoices => ({ ...DEFAULT_CHOICES, ...over });
 
@@ -27,22 +27,27 @@ describe("day-of PDF", () => {
     }
   }, 30_000);
 
-  it("shows behind-the-scenes rows only in the staff PDF", () => {
-    const couple = text(choices(), "couple");
-    const staff = text(choices({ access: 9 * 60 + 30 }), "staff");
-    for (const label of STAFF_ONLY) {
-      expect(couple).not.toContain(label);
+  it("shows the behind-the-scenes rows in both PDFs, and staff-only rows only in the staff PDF", () => {
+    const c = choices({ access: 9 * 60 + 30, overrides: { "tpe-closes": { audience: "staff" } } });
+    const couple = text(coupleChoices(c), "couple");
+    const staff = text(c, "staff");
+    for (const label of BEHIND_THE_SCENES) {
       expect(staff).toContain(label);
+      if (label !== "TPE closes") expect(couple).toContain(label);
     }
+    expect(couple).not.toContain("TPE closes");
+    expect(couple).toContain("9:30am");
     expect(staff).toContain("9:30am");
   });
 
-  it("matches the page: times, custom moments, dancing and the 7-hour note", () => {
+  it("matches the page: times and custom moments, without the dancing or event-length summary", () => {
     const c = parseDayOfParams({ type: "reception", start: "16:00", service: "buffet", ev: "18:00~15~Hora", rehearsal: "1", date: "2028-10-07" });
     const t = text(c, "couple");
-    for (const expected of ["4:00pm", "Guests arrive + cocktail hour begins", "6:00pm", "Hora", "Your moment", " · 15 min", "6:15pm", "3h 30m of open dancing", "Estimated 7", "Rehearsal day", "Friday, October 6, 2028", "Saturday, October 7, 2028", "11:00pm", "Party is over!"]) {
+    for (const expected of ["4:00pm", "Guests arrive + cocktail hour begins", "6:00pm", "Hora", "Your moment", " · 15 min", "6:15pm", "Rehearsal day", "Friday, October 6, 2028", "Saturday, October 7, 2028", "11:00pm", "Party is over!"]) {
       expect(t).toContain(expected);
     }
+    expect(t).not.toContain("of open dancing");
+    expect(t).not.toContain("Estimated 7");
   });
 
   it("renders every option together", async () => {
