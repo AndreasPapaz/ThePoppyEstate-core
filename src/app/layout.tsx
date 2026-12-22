@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
+import { GoogleAnalytics } from "@next/third-parties/google";
 import { dmSans, serriff, serriffCondensed } from "@/fonts";
 import { getMetadata, getSiteJsonLd, jsonLdScript } from "@/lib/metadata";
 import { OpenAiPixelPageViews } from "@/components/OpenAiPixelPageViews";
@@ -60,6 +61,8 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         </Script>
         <TikTokPixelPageViews />
       </body>
+      {/* Google Analytics 4. SPA page views are tracked by GA4's enhanced measurement (history changes). */}
+      <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "G-142XFMCTXW"} />
     </html>
   );
 }
