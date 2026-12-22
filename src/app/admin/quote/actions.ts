@@ -89,6 +89,8 @@ function readStaffAddOns(formData: FormData): StaffAddOns {
     champagneToast: on("champagneToast"),
     customBeers: readCount(formData, "customBeers"),
     outsideCatering: on("outsideCatering"),
+    // "on" or "off" when staff set the toggle; anything else follows the date.
+    holidayFee: formData.get("holidayFee") === "on" ? true : formData.get("holidayFee") === "off" ? false : null,
   };
 }
 

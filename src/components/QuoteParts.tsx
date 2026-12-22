@@ -83,7 +83,7 @@ export function QuoteOptions({
               {quote.venueRental.holiday && (
                 <p className="text-body-extra-small font-dm-sans text-burgundy mt-1">
                   {quote.venueRental.holiday} weekend: Saturday rate
-                  {wedding && ` + ${formatMoney(HOLIDAY_FEE)} holiday fee`}
+                  {quote.lineItems.some((item) => item.id === "holiday-fee") && ` + ${formatMoney(HOLIDAY_FEE)} holiday fee`}
                 </p>
               )}
             </div>

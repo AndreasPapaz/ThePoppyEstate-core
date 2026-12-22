@@ -64,6 +64,11 @@ export type StaffAddOns = {
   customBeers: number;
   /** The flat outside catering fee (a venue fee, not a bar add-on). */
   outsideCatering: boolean;
+  /**
+   * The holiday fee: true adds it to any date or event, false waives it, and null
+   * follows the date (added for weddings on a holiday weekend).
+   */
+  holidayFee: boolean | null;
 };
 
 /** A line staff type in themselves under "Additions". */
@@ -115,6 +120,7 @@ export const emptyStaffAddOns: StaffAddOns = {
   champagneToast: false,
   customBeers: 0,
   outsideCatering: false,
+  holidayFee: null,
 };
 
 /**
@@ -327,6 +333,11 @@ function staffAddOnLines(event: QuoteEvent, barPackage: BarPackageId, addOns: St
   return lines;
 }
 
+/** Whether the holiday fee is charged: the staff toggle when set, else weddings on a holiday weekend. */
+export function holidayFeeApplies(event: QuoteEvent, staffAddOns: StaffAddOns | null = null): boolean {
+  return staffAddOns?.holidayFee ?? (isWedding(event.eventType) && venueRentalFor(event.eventDate, event.eventType).holiday !== null);
+}
+
 export function priceQuote(
   event: QuoteEvent,
   selections: QuoteSelections,
@@ -351,16 +362,16 @@ export function priceQuote(
     amount: rental.amount,
     taxable: false,
   });
-  if (rental.holiday && wedding) {
+  if (holidayFeeApplies(event, staffAddOns)) {
     lineItems.push({
       id: "holiday-fee",
       section: "venue",
       label: "Holiday fee",
-      detail: `${rental.holiday} weekend`,
+      detail: rental.holiday ? `${rental.holiday} weekend` : undefined,
       amount: HOLIDAY_FEE,
       taxable: false,
     });
-    notes.push(`${rental.holiday} weekend dates are priced at the Saturday rate, plus a ${formatMoney(HOLIDAY_FEE)} holiday fee.`);
+    if (rental.holiday) notes.push(`${rental.holiday} weekend dates are priced at the Saturday rate, plus a ${formatMoney(HOLIDAY_FEE)} holiday fee.`);
   } else if (rental.holiday) {
     notes.push(`${rental.holiday} weekend dates are priced at the Saturday rate.`);
   }

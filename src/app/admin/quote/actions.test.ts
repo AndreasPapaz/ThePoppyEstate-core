@@ -116,6 +116,14 @@ describe("createStaffQuote", () => {
     expect(mail.sent[0].html).toContain("$17,185");
   }, 30_000);
 
+  it("adds or waives the holiday fee when staff set it", async () => {
+    // The base quote (not a holiday weekend) is $16,185; the fee adds $2,500.
+    await createStaffQuote(idle, request({ intent: "email", email: "pat@example.com", holidayFee: "on" }));
+    expect(mail.sent.at(-1)!.html).toContain("$18,685");
+    await createStaffQuote(idle, request({ intent: "email", email: "pat@example.com", holidayFee: "off" }));
+    expect(mail.sent.at(-1)!.html).toContain("$16,185");
+  }, 30_000);
+
   it("enforces the 24-beer minimum", async () => {
     expect(await createStaffQuote(idle, request({ customBeers: "6" }))).toEqual({ status: "error", message: "Your own beer has a 24-beer minimum." });
   });

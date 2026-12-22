@@ -347,6 +347,35 @@ describe("staff additions", () => {
   });
 });
 
+describe("staff holiday fee toggle", () => {
+  const memorialWeekend = { eventType: "Wedding", eventDate: "2027-05-30", guestCount: 150 } as const;
+  const fee = (holidayFee: boolean | null) => ({ ...emptyStaffAddOns, holidayFee });
+
+  it("follows the date when staff leave it alone", () => {
+    expect(emptyStaffAddOns.holidayFee).toBeNull();
+    expect(line(priceQuote(memorialWeekend, select({}), null, fee(null)), "holiday-fee")?.amount).toBe(2500);
+    expect(line(priceQuote(wedding(150), select({}), null, fee(null)), "holiday-fee")).toBeUndefined();
+  });
+
+  it("waives the fee on a holiday weekend, keeping the Saturday rate", () => {
+    const quote = priceQuote(memorialWeekend, select({ barPackage: null }), null, fee(false));
+    expect(line(quote, "holiday-fee")).toBeUndefined();
+    expect(line(quote, "venue-rental")?.amount).toBe(8250);
+    expect(quote.subtotal).toBe(8250);
+    expect(quote.notes).toContain("Memorial Day weekend dates are priced at the Saturday rate.");
+  });
+
+  it("adds the fee to any other date or event, untaxed and never discounted", () => {
+    for (const event of [wedding(150), party(80)]) {
+      const plain = priceQuote(event, select({}), { kind: "percent", value: 50 });
+      const quote = priceQuote(event, select({}), { kind: "percent", value: 50 }, fee(true));
+      expect(line(quote, "holiday-fee")).toMatchObject({ section: "venue", label: "Holiday fee", amount: 2500, taxable: false });
+      expect(quote.venueDiscount).toBe(plain.venueDiscount);
+      expect(quote.total).toBe(plain.total + 2500);
+    }
+  });
+});
+
 describe("outside catering fee", () => {
   const catering = { ...emptyStaffAddOns, outsideCatering: true };
 

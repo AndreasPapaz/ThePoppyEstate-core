@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { createStaffQuote, type StaffQuoteState } from "@/app/admin/quote/actions";
 import { todayInVenueTimeZone } from "@/app/contact/schema";
-import { eventTypes, OUTSIDE_CATERING_FEE, STAFF_QUOTE_VALID_DAYS, staffBarAddOns, type BarPackageId, type EventType } from "@/content/pricing";
+import { eventTypes, HOLIDAY_FEE, OUTSIDE_CATERING_FEE, STAFF_QUOTE_VALID_DAYS, staffBarAddOns, type BarPackageId, type EventType } from "@/content/pricing";
 import { addDays, formatLongDate } from "@/lib/quote/dates";
 import {
   emptySelections,
@@ -284,6 +284,9 @@ export function StaffQuoteBuilder() {
     started && eventErrors.length === 0 ? priceQuote({ ...draft, eventType: eventType as EventType }, selections, discount, staffAddOns, additions) : null;
   const ready = quote !== null && selections.barPackage !== null && !discountError && addOnErrors.length === 0 && additionErrors.length === 0;
   const update = (changes: Partial<QuoteSelections>) => setSelections((current) => ({ ...current, ...changes }));
+  // A new date or event type puts the holiday fee back on its default for that date.
+  const resetHolidayFee = () => setStaffAddOns((current) => ({ ...current, holidayFee: null }));
+  const holidayFeeOn = quote ? quote.lineItems.some((item) => item.id === "holiday-fee") : (staffAddOns.holidayFee ?? false);
 
   return (
     <form onSubmit={submitWithoutReset(formAction)} className="space-y-10">
@@ -299,7 +302,10 @@ export function StaffQuoteBuilder() {
               name="eventType"
               required
               value={eventType}
-              onChange={(e) => setEventType(e.target.value as EventType)}
+              onChange={(e) => {
+                setEventType(e.target.value as EventType);
+                resetHolidayFee();
+              }}
               className={fieldInput}
             >
               <option value="" disabled>
@@ -323,7 +329,10 @@ export function StaffQuoteBuilder() {
               required
               min={today}
               value={eventDate}
-              onChange={(e) => setEventDate(e.target.value)}
+              onChange={(e) => {
+                setEventDate(e.target.value);
+                resetHolidayFee();
+              }}
               className={fieldInput}
             />
           </div>
@@ -427,6 +436,23 @@ export function StaffQuoteBuilder() {
             <QuoteOptions eventType={eventType} quote={quote} selections={selections} update={update} />
             <fieldset>
               <legend className={sectionTitle}>Staff fees</legend>
+              <input type="hidden" name="holidayFee" value={staffAddOns.holidayFee === null ? "" : staffAddOns.holidayFee ? "on" : "off"} />
+              <label className={`${optionCard} mb-3`}>
+                <input
+                  type="checkbox"
+                  checked={holidayFeeOn}
+                  onChange={(e) => setStaffAddOns((current) => ({ ...current, holidayFee: e.target.checked }))}
+                  className="mt-1.5 accent-burgundy"
+                />
+                <span>
+                  <span className={`block ${optionLabel}`}>Holiday fee</span>
+                  <span className="block text-body-extra-small font-dm-sans text-gray">
+                    {quote?.venueRental.holiday ? `${quote.venueRental.holiday} weekend. ` : "Not a holiday weekend. "}
+                    {holidayFeeOn ? "Uncheck to waive it." : "Check to add it."} Not taxed or discounted.
+                  </span>
+                </span>
+                <span className={optionPrice}>{formatMoney(HOLIDAY_FEE)}</span>
+              </label>
               <label className={optionCard}>
                 <input
                   type="checkbox"
