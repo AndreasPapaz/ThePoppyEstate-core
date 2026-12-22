@@ -113,6 +113,19 @@ describe("saveQuote", () => {
     expect(mail.sent[0].subject).toMatch(/\$16,185$/);
   }, 30_000);
 
+  it("always applies holiday pricing, even if the staff-only holiday toggle is sent", async () => {
+    // Sun May 30, 2027 (Memorial Day weekend): the Saturday rate, like Sat June 12, plus the $2,500 holiday fee.
+    for (const holidayFee of [undefined, "off", "on"]) {
+      mail.sent.length = 0;
+      await saveQuote(idle, request({ eventDate: "2027-05-30", ...(holidayFee ? { holidayFee } : {}) }));
+      expect(mail.sent[0].subject).toMatch(/\$18,685$/);
+    }
+    // Off a holiday weekend, the fee can't be added either.
+    mail.sent.length = 0;
+    await saveQuote(idle, request({ holidayFee: "on" }));
+    expect(mail.sent[0].subject).toMatch(/\$16,185$/);
+  }, 30_000);
+
   it("sends the visitor's copy to a different address when they change it", async () => {
     const state = await saveQuote(idle, request({ sendTo: " alex@example.com " }));
     expect(state).toEqual({ status: "success", email: "alex@example.com" });
