@@ -371,8 +371,11 @@ describe("staff holiday fee toggle", () => {
     expect(waived.holidayFeeWaived).toBe(true);
     expect(JSON.stringify(waived)).not.toMatch(/holiday fee/i);
     for (const pdf of [false, true]) {
-      expect(rentalIncludesCopy("Wedding", { pdf, holidayFee: false })).not.toMatch(/holiday fee/i);
-      expect(rentalIncludesCopy("Wedding", { pdf, holidayFee: false })).toMatch(/incur Saturday venue rental rates\.$/);
+      for (const eventType of ["Wedding", "Non-wedding"] as const) {
+        const text = rentalIncludesCopy(eventType, { pdf, holidayFee: false });
+        expect(text).not.toMatch(/holiday|Saturday venue rental rates/i);
+        expect(text).toMatch(/\)\.$|Event Manager\.$|cleanup\.$/);
+      }
       expect(rentalIncludesCopy("Wedding", { pdf, holidayFee: true })).toMatch(/plus a \$2,500 holiday fee\.$/);
     }
     expect(priceQuote(memorialWeekend, select({})).holidayFeeWaived).toBe(false);

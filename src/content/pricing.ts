@@ -132,15 +132,16 @@ export const QUOTE_ACCESS_DAYS = 15;
 /** Largest guest count a quote accepts (the inquiry form's limit). */
 export const MAX_GUESTS = 1000;
 
-const HOLIDAY_FEE_CLAUSE = " plus a $2,500 holiday fee";
+/** The holiday weekend sentence at the end of the "venue rental includes" copy. */
+const HOLIDAY_SENTENCE = / All holiday weekend dates \(Friday - Sunday\) incur Saturday venue rental rates[^.]*\./;
 
 /**
  * The "venue rental includes" copy for the quote page (or PDF). With `holidayFee`
- * false (staff waived it) the holiday-fee clause is left out.
+ * false (staff waived it) the holiday weekend sentence is left out entirely.
  */
 export function rentalIncludesCopy(eventType: EventType, { pdf = false, holidayFee = true }: { pdf?: boolean; holidayFee?: boolean } = {}): string {
   const text = (pdf ? quoteCopy.rentalIncludesPdf : quoteCopy.rentalIncludes)[eventType];
-  return holidayFee ? text : text.replace(HOLIDAY_FEE_CLAUSE, "");
+  return holidayFee ? text : text.replace(HOLIDAY_SENTENCE, "");
 }
 
 export const quoteCopy = {
