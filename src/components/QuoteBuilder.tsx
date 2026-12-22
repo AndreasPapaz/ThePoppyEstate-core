@@ -36,7 +36,7 @@ export function QuoteBuilder({
 }: {
   token: string;
   details: HandoffDetails;
-  /** Replaces the line above the event summary, which by default thanks the visitor for their inquiry. */
+  /** Replaces the line above the event summary, which by default thanks the visitor for their inquiry. `false` leaves it out. */
   greeting?: ReactNode;
   /** Given for a returning visitor: forgets this estimator and shows the inquiry form again. */
   onStartNewInquiry?: () => void;
@@ -78,6 +78,7 @@ export function QuoteBuilder({
       className="-mx-4 sm:mx-0 rounded-lg bg-white/60 border border-gray/20 px-4 py-8 sm:p-10"
     >
       <header className="text-center mb-10">
+        {greeting !== false && (
         <p className="text-body-extra-small font-dm-sans text-burgundy mb-4">
           {greeting ?? (onStartNewInquiry ? (
             <>
@@ -92,6 +93,7 @@ export function QuoteBuilder({
             </>
           ))}
         </p>
+        )}
         <p className="text-body-small font-seriff text-ground">
           {eventType} · {event ? formatWeekdayDate(event.eventDate) : "Choose a date"} · {Number.isFinite(draft.guestCount) ? draft.guestCount : "?"}{" "}
           guests

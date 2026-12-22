@@ -93,12 +93,21 @@ export function ContactView({
     <section className="py-16 lg:py-24">
       <Container className="max-w-3xl">
         <div className="text-center mb-12">
-          {/* Once the inquiry is in, the page introduces the quote builder below instead of the form. */}
+          {/* Right after an inquiry the page thanks the visitor; a returning visitor gets the quote builder intro. */}
           <h1 className="text-display-2 font-seriff-condensed font-light text-burgundy mb-6">
-            {quote ? quoteCopy.heading : "We are here to help."}
+            {freshQuote
+              ? `Thanks${freshQuote.details.firstName ? `, ${freshQuote.details.firstName}` : ""}!`
+              : quote
+                ? quoteCopy.heading
+                : "We are here to help."}
           </h1>
           <p className="text-body font-seriff text-ground">
-            {quote ? (
+            {freshQuote ? (
+              <>
+                We&apos;ve received your inquiry and sent a confirmation to{" "}
+                <span className="text-burgundy">{freshQuote.details.email}</span>.
+              </>
+            ) : quote ? (
               quoteCopy.intro
             ) : (
               <>
@@ -326,12 +335,20 @@ export function ContactView({
 
       {quote && (
         <Container className="max-w-6xl mt-12">
+          {freshQuote && (
+            <div className="mb-8 rounded-lg bg-pink/30 border border-burgundy/20 px-6 py-8 sm:px-10 text-center">
+              <h2 className="text-display-4 font-seriff-condensed font-light text-burgundy mb-3">{quoteCopy.heading}</h2>
+              <p className="text-body-small font-seriff text-ground max-w-2xl mx-auto">{quoteCopy.intro}</p>
+            </div>
+          )}
           <QuoteBuilder
             // A new key resets the builder's choices if the visitor starts over and inquires again.
             key={quote.token}
             token={quote.token}
             details={quote.details}
             onStartNewInquiry={freshQuote ? undefined : startNewInquiry}
+            // The thanks is already at the top of the page.
+            greeting={freshQuote ? false : undefined}
           />
         </Container>
       )}
