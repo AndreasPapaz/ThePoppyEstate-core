@@ -36,20 +36,15 @@ describe("holiday dates", () => {
     ]);
   });
 
-  it("computes all 14 holidays for 2027", () => {
+  it("computes all 9 holidays for 2027", () => {
     expect(holidaysIn(2027).map((h) => [h.name, h.date])).toEqual([
       ["New Year's Day", "2027-01-01"],
       ["Martin Luther King Jr. Day", "2027-01-18"],
-      ["Presidents Day", "2027-02-15"],
       ["Easter", "2027-03-28"],
       ["Mother's Day", "2027-05-09"],
-      ["Memorial Day", "2027-05-31"],
-      ["Juneteenth", "2027-06-19"],
       ["Independence Day", "2027-07-04"],
       ["Labor Day", "2027-09-06"],
-      ["Columbus / Indigenous Peoples' Day", "2027-10-11"],
       ["Halloween", "2027-10-31"],
-      ["Veterans Day", "2027-11-11"],
       ["Thanksgiving", "2027-11-25"],
       ["Christmas", "2027-12-25"],
     ]);
@@ -57,7 +52,7 @@ describe("holiday dates", () => {
 
   it("puts Monday holidays on Mondays and Mother's Day on a Sunday, every year", () => {
     for (let year = 2026; year <= 2035; year++) {
-      for (const name of ["Martin Luther King Jr. Day", "Presidents Day", "Memorial Day", "Labor Day", "Columbus / Indigenous Peoples' Day"]) {
+      for (const name of ["Martin Luther King Jr. Day", "Labor Day"]) {
         expect(weekdayOf(dateOf(year, name)), `${name} ${year}`).toBe(1);
       }
       expect(weekdayOf(dateOf(year, "Mother's Day"))).toBe(0);
@@ -87,13 +82,13 @@ describe("holiday weekends", () => {
   });
 
   it("uses the weekend before a fixed-date holiday early in the week", () => {
-    expect(holidayWeekendFor("2028-06-19")).toEqual(weekend("2028-06-16")); // Juneteenth, Monday
+    expect(holidayWeekendFor("2029-01-01")).toEqual(weekend("2028-12-29")); // New Year's Day, Monday
     expect(holidayWeekendFor("2028-10-31")).toEqual(weekend("2028-10-27")); // Halloween, Tuesday
   });
 
   it("uses the weekend after a fixed-date holiday late in the week", () => {
     expect(holidayWeekendFor("2029-07-04")).toEqual(weekend("2029-07-06")); // July 4th, Wednesday
-    expect(holidayWeekendFor("2027-11-11")).toEqual(weekend("2027-11-12")); // Veterans Day, Thursday
+    expect(holidayWeekendFor("2030-07-04")).toEqual(weekend("2030-07-05")); // July 4th, Thursday
   });
 
   it("always lands on a Friday–Sunday", () => {
@@ -106,10 +101,16 @@ describe("holiday weekends", () => {
     }
   });
 
+  it("doesn't treat Presidents Day, Memorial Day, Juneteenth, Columbus Day or Veterans Day weekends as holiday weekends", () => {
+    for (const date of ["2027-02-13", "2027-05-29", "2027-05-30", "2027-06-19", "2027-10-09", "2027-11-13"]) {
+      expect(isHolidayWeekend(date), date).toBe(false);
+    }
+  });
+
   it("finds which holiday a date belongs to", () => {
-    expect(holidayWeekendOf("2027-05-30")?.name).toBe("Memorial Day");
+    expect(holidayWeekendOf("2027-09-05")?.name).toBe("Labor Day");
     expect(holidayWeekendOf("2027-11-27")?.name).toBe("Thanksgiving");
-    expect(isHolidayWeekend("2027-05-31")).toBe(false); // Memorial Day itself is a Monday
+    expect(isHolidayWeekend("2027-09-06")).toBe(false); // Labor Day itself is a Monday
     expect(isHolidayWeekend("2027-06-12")).toBe(false);
   });
 

@@ -114,10 +114,10 @@ describe("saveQuote", () => {
   }, 30_000);
 
   it("always applies holiday pricing, even if the staff-only holiday toggle is sent", async () => {
-    // Sun May 30, 2027 (Memorial Day weekend): the Saturday rate, like Sat June 12, plus the $2,500 holiday fee.
+    // Sun Sep 5, 2027 (Labor Day weekend): the Saturday rate, like Sat June 12, plus the $2,500 holiday fee.
     for (const holidayFee of [undefined, "off", "on"]) {
       mail.sent.length = 0;
-      await saveQuote(idle, request({ eventDate: "2027-05-30", ...(holidayFee ? { holidayFee } : {}) }));
+      await saveQuote(idle, request({ eventDate: "2027-09-05", ...(holidayFee ? { holidayFee } : {}) }));
       expect(mail.sent[0].subject).toMatch(/\$18,685$/);
     }
     // Off a holiday weekend, the fee can't be added either.

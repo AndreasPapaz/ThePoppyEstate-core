@@ -44,15 +44,15 @@ describe("venue rental", () => {
   });
 
   it("charges the Saturday rate on a holiday weekend", () => {
-    const rental = venueRentalFor("2027-05-30", "Wedding"); // Sunday before Memorial Day
+    const rental = venueRentalFor("2027-09-05", "Wedding"); // Sunday before Labor Day
     expect(rental.amount).toBe(8250);
-    expect(rental.holiday).toBe("Memorial Day");
+    expect(rental.holiday).toBe("Labor Day");
     expect(venueRentalFor("2027-12-24", "Wedding").amount).toBe(7250); // Christmas Eve, off-season Friday
     expect(venueRentalFor("2028-01-14", "Wedding").amount).toBe(7250); // Friday of MLK weekend 2028
   });
 
   it("charges the weekday rate on the holiday itself when it's a weekday", () => {
-    expect(venueRentalFor("2027-05-31", "Wedding").amount).toBe(6000);
+    expect(venueRentalFor("2027-09-06", "Wedding").amount).toBe(6000);
   });
 });
 
@@ -67,10 +67,10 @@ describe("non-wedding venue rental", () => {
   });
 
   it("charges the Saturday rate on a holiday weekend, with no holiday fee", () => {
-    const quote = priceQuote(party(40, "2027-05-30"), select({ barPackage: null }));
+    const quote = priceQuote(party(40, "2027-09-05"), select({ barPackage: null }));
     expect(line(quote, "venue-rental")?.amount).toBe(3500);
     expect(line(quote, "holiday-fee")).toBeUndefined();
-    expect(quote.notes).toEqual(["Memorial Day weekend dates are priced at the Saturday rate."]);
+    expect(quote.notes).toEqual(["Labor Day weekend dates are priced at the Saturday rate."]);
     expect(quote.total).toBe(3500);
   });
 
@@ -175,7 +175,7 @@ describe("priceQuote", () => {
   });
 
   it("adds a $2,500 untaxed holiday fee on a holiday weekend, on top of the Saturday rate", () => {
-    const quote = priceQuote({ eventType: "Wedding", eventDate: "2027-05-30", guestCount: 150 }, select({ barPackage: null }));
+    const quote = priceQuote({ eventType: "Wedding", eventDate: "2027-09-05", guestCount: 150 }, select({ barPackage: null }));
     expect(line(quote, "venue-rental")?.amount).toBe(8250);
     expect(line(quote, "holiday-fee")).toMatchObject({ section: "venue", label: "Holiday fee", amount: 2500, taxable: false });
     expect(quote.subtotal).toBe(10750);
@@ -184,8 +184,8 @@ describe("priceQuote", () => {
 
   it("adds no holiday fee off a holiday weekend, or on a weekday holiday itself", () => {
     expect(line(priceQuote(wedding(150), select({ barPackage: null })), "holiday-fee")).toBeUndefined();
-    const memorialDay = priceQuote({ eventType: "Wedding", eventDate: "2027-05-31", guestCount: 150 }, select({ barPackage: null }));
-    expect(line(memorialDay, "holiday-fee")).toBeUndefined();
+    const laborDay = priceQuote({ eventType: "Wedding", eventDate: "2027-09-06", guestCount: 150 }, select({ barPackage: null }));
+    expect(line(laborDay, "holiday-fee")).toBeUndefined();
   });
 
   it("never taxes venue charges", () => {
@@ -221,7 +221,7 @@ describe("staff discount", () => {
   });
 
   it("leaves out the holiday fee and non-wedding extra hours", () => {
-    // Memorial Day weekend 2027: Saturday rate plus the holiday fee.
+    // Labor Day weekend 2027: Saturday rate plus the holiday fee.
     const holiday = priceQuote(wedding(150, "2027-05-29"), select({}), { kind: "percent", value: 10 });
     expect(line(holiday, "venue-discount")?.amount).toBe(-Math.round(holiday.venueRental.amount / 10));
     const extra = priceQuote(party(80), select({ extraHours: 2 }), { kind: "percent", value: 10 });
@@ -349,25 +349,25 @@ describe("staff additions", () => {
 });
 
 describe("staff holiday fee toggle", () => {
-  const memorialWeekend = { eventType: "Wedding", eventDate: "2027-05-30", guestCount: 150 } as const;
+  const laborDayWeekend = { eventType: "Wedding", eventDate: "2027-09-05", guestCount: 150 } as const;
   const fee = (holidayFee: boolean | null) => ({ ...emptyStaffAddOns, holidayFee });
 
   it("follows the date when staff leave it alone", () => {
     expect(emptyStaffAddOns.holidayFee).toBeNull();
-    expect(line(priceQuote(memorialWeekend, select({}), null, fee(null)), "holiday-fee")?.amount).toBe(2500);
+    expect(line(priceQuote(laborDayWeekend, select({}), null, fee(null)), "holiday-fee")?.amount).toBe(2500);
     expect(line(priceQuote(wedding(150), select({}), null, fee(null)), "holiday-fee")).toBeUndefined();
   });
 
   it("waives the fee on a holiday weekend, keeping the Saturday rate", () => {
-    const quote = priceQuote(memorialWeekend, select({ barPackage: null }), null, fee(false));
+    const quote = priceQuote(laborDayWeekend, select({ barPackage: null }), null, fee(false));
     expect(line(quote, "holiday-fee")).toBeUndefined();
     expect(line(quote, "venue-rental")?.amount).toBe(8250);
     expect(quote.subtotal).toBe(8250);
-    expect(quote.notes).toContain("Memorial Day weekend dates are priced at the Saturday rate.");
+    expect(quote.notes).toContain("Labor Day weekend dates are priced at the Saturday rate.");
   });
 
   it("drops every mention of the fee when staff waive it", () => {
-    const waived = priceQuote(memorialWeekend, select({}), null, fee(false));
+    const waived = priceQuote(laborDayWeekend, select({}), null, fee(false));
     expect(waived.holidayFeeWaived).toBe(true);
     expect(JSON.stringify(waived)).not.toMatch(/holiday fee/i);
     for (const pdf of [false, true]) {
@@ -378,8 +378,8 @@ describe("staff holiday fee toggle", () => {
       }
       expect(rentalIncludesCopy("Wedding", { pdf, holidayFee: true })).toMatch(/plus a \$2,500 holiday fee\.$/);
     }
-    expect(priceQuote(memorialWeekend, select({})).holidayFeeWaived).toBe(false);
-    expect(priceQuote(memorialWeekend, select({}), null, fee(true)).holidayFeeWaived).toBe(false);
+    expect(priceQuote(laborDayWeekend, select({})).holidayFeeWaived).toBe(false);
+    expect(priceQuote(laborDayWeekend, select({}), null, fee(true)).holidayFeeWaived).toBe(false);
   });
 
   it("adds the fee to any other date or event, untaxed and never discounted", () => {

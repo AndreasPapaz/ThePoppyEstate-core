@@ -57,16 +57,16 @@ The system SHALL price venue rental from the event date's season and day of week
 ### Requirement: Holiday weekends are priced at the Saturday rate plus a holiday fee
 The system SHALL price any Friday, Saturday, or Sunday in a holiday weekend at that season's Saturday rate, and SHALL add a separate, untaxed Holiday fee line of $2,500. Holiday weekends are defined in the next requirement.
 
-#### Scenario: Memorial Day weekend
-- **WHEN** the event date is Sunday, May 30, 2027 (Memorial Day is Monday, May 31)
+#### Scenario: Labor Day weekend
+- **WHEN** the event date is Sunday, September 5, 2027 (Labor Day is Monday, September 6)
 - **THEN** venue rental is $8,250 instead of $6,750, and a $2,500 Holiday fee line is added
 
 #### Scenario: Weekday holiday itself
-- **WHEN** the event date is Monday, May 31, 2027 (Memorial Day)
+- **WHEN** the event date is Monday, September 6, 2027 (Labor Day)
 - **THEN** venue rental is the weekday rate, $6,000, with no Holiday fee
 
 ### Requirement: Holiday weekend calendar
-The system SHALL compute holiday weekends for any year from these 14 holidays: New Year's Day, MLK Day, Presidents Day, Easter, Mother's Day, Memorial Day, Juneteenth, Independence Day, Labor Day, Columbus/Indigenous Peoples' Day, Halloween, Veterans Day, Thanksgiving, Christmas.
+The system SHALL compute holiday weekends for any year from these 9 holidays: New Year's Day, MLK Day, Easter, Mother's Day, Independence Day, Labor Day, Halloween, Thanksgiving, Christmas. Presidents Day, Memorial Day, Juneteenth, Columbus/Indigenous Peoples' Day and Veterans Day weekends are not holiday weekends.
 
 #### Scenario: Monday holidays use the weekend before
 - **WHEN** the holiday is Labor Day, Monday, September 6, 2027
@@ -85,12 +85,12 @@ The system SHALL compute holiday weekends for any year from these 14 holidays: N
 - **THEN** Friday Dec 24 – Sunday Dec 26, 2027 is a holiday weekend
 
 #### Scenario: Fixed-date holiday early in the week
-- **WHEN** the holiday is Juneteenth on Monday, June 19, 2028, or Halloween on Tuesday, October 31, 2028
-- **THEN** the Friday–Sunday before it (June 16–18 and October 27–29, 2028) is a holiday weekend
+- **WHEN** the holiday is New Year's Day on Monday, January 1, 2029, or Halloween on Tuesday, October 31, 2028
+- **THEN** the Friday–Sunday before it (December 29–31 and October 27–29, 2028) is a holiday weekend
 
 #### Scenario: Fixed-date holiday late in the week
-- **WHEN** the holiday is Independence Day on Wednesday, July 4, 2029, or Veterans Day on Thursday, November 11, 2027
-- **THEN** the Friday–Sunday after it (July 6–8, 2029 and November 12–14, 2027) is a holiday weekend
+- **WHEN** the holiday is Independence Day on Wednesday, July 4, 2029, or on Thursday, July 4, 2030
+- **THEN** the Friday–Sunday after it (July 6–8, 2029 and July 5–7, 2030) is a holiday weekend
 
 ### Requirement: Optional venue add-ons
 The system SHALL offer Ceremony + Rehearsal at $1,500 on any day, and Early Access (an 8:00 AM start instead of 12 PM) at a flat $1,000. Neither SHALL be selected by default.

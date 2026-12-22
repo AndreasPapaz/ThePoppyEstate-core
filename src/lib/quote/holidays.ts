@@ -1,5 +1,5 @@
 /**
- * Holiday weekends: the Friday–Sunday around each of 14 holidays, which are
+ * Holiday weekends: the Friday–Sunday around each of 9 holidays, which are
  * priced at the Saturday venue rental rate. Dates are computed for any year,
  * so nothing needs updating annually.
  */
@@ -12,13 +12,6 @@ function nthWeekday(year: number, month: number, weekday: number, n: number): Is
   const first = isoDate(year, month, 1);
   const offset = (weekday - weekdayOf(first) + 7) % 7;
   return addDays(first, offset + (n - 1) * 7);
-}
-
-/** The last given weekday of a month. */
-function lastWeekday(year: number, month: number, weekday: number): IsoDate {
-  const last = addDays(isoDate(year, month + 1, 1), -1);
-  const offset = (weekdayOf(last) - weekday + 7) % 7;
-  return addDays(last, -offset);
 }
 
 /** Easter Sunday (Gregorian), by the anonymous Meeus/Jones/Butcher algorithm. */
@@ -44,21 +37,16 @@ const SUN = 0;
 const MON = 1;
 const THU = 4;
 
-/** The 14 holidays that make a holiday weekend, in calendar order. */
+/** The 9 holidays that make a holiday weekend, in calendar order. */
 export function holidaysIn(year: number): Holiday[] {
   const holidays: Holiday[] = [
     { name: "New Year's Day", date: isoDate(year, 1, 1) },
     { name: "Martin Luther King Jr. Day", date: nthWeekday(year, 1, MON, 3) },
-    { name: "Presidents Day", date: nthWeekday(year, 2, MON, 3) },
     { name: "Easter", date: easterSunday(year) },
     { name: "Mother's Day", date: nthWeekday(year, 5, SUN, 2) },
-    { name: "Memorial Day", date: lastWeekday(year, 5, MON) },
-    { name: "Juneteenth", date: isoDate(year, 6, 19) },
     { name: "Independence Day", date: isoDate(year, 7, 4) },
     { name: "Labor Day", date: nthWeekday(year, 9, MON, 1) },
-    { name: "Columbus / Indigenous Peoples' Day", date: nthWeekday(year, 10, MON, 2) },
     { name: "Halloween", date: isoDate(year, 10, 31) },
-    { name: "Veterans Day", date: isoDate(year, 11, 11) },
     { name: "Thanksgiving", date: nthWeekday(year, 11, THU, 4) },
     { name: "Christmas", date: isoDate(year, 12, 25) },
   ];

@@ -29,10 +29,9 @@
 - **Alternative considered:** pricing in Sanity. It is deferred because Sanity isn't wired up yet, and the data shape here is designed to move there later unchanged.
 
 ### 2. Holiday calendar computed, not listed
-`src/lib/quote/holidays.ts` computes the 14 holidays for any year:
-- **Fixed dates:** New Year's Day, Juneteenth, July 4, Halloween, Veterans Day, Christmas.
-- **Nth weekday of a month:** MLK Day, Presidents Day, Columbus/Indigenous Peoples' Day, Labor Day, Thanksgiving, Mother's Day.
-- **Last Monday of May:** Memorial Day.
+`src/lib/quote/holidays.ts` computes the 9 holidays for any year:
+- **Fixed dates:** New Year's Day, July 4, Halloween, Christmas.
+- **Nth weekday of a month:** MLK Day, Labor Day, Thanksgiving, Mother's Day.
 - **Easter:** the anonymous Gregorian (Meeus/Jones/Butcher) algorithm.
 
 `holidayWeekendFor(holiday)` maps each holiday to a Friday–Sunday by the spec rules: Monday holidays get the weekend before, Thanksgiving the weekend after, Sunday holidays their own weekend, and fixed dates the weekend containing or nearest them. `isHolidayWeekend(date)` checks the event year plus its neighbors, so New Year's Day on a Tuesday still claims the previous December's weekend. Dates are plain `YYYY-MM-DD` and weekdays come from `Date.UTC`, so no time zone handling is needed.

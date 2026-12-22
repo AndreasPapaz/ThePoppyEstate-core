@@ -9,7 +9,7 @@ After someone submits an inquiry they get a one-line thank-you, and pricing wait
 - The inquiry form (`/contact` and `/promo-inquire`) asks a new required **Event type** question: Wedding, Shower, Corporate, Celebration, or Other. The Event Name field is removed, YouTube is added to "How did you hear about us", and Number of Guests no longer changes when scrolled over.
 - After a successful inquiry, the form is replaced straight away by an **instant quote builder**. It is pre-filled with the inquiry's date, guest count, names, email, and event type through a signed hand-off, so the couple doesn't retype anything. Event type, date, and guest count can be edited at the top of the builder.
 - The quote builder prices from the published rate card (price guide, pages 9–10). Totals update live as options are chosen:
-  - **Venue rental:** by season and day of week. Weekends around 14 holidays get the Saturday rate.
+  - **Venue rental:** by season and day of week. Weekends around 9 holidays get the Saturday rate.
   - **Ceremony + Rehearsal:** $1,500. **Early access** (8 AM start): $1,000 flat.
   - **Bar package**, priced per guest, or **No bar** at $0.
   - **$3,500 bar minimum** for every event type, except No bar. The adjustment is shown in bold.

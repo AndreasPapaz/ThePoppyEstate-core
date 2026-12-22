@@ -51,7 +51,7 @@ describe("renderQuotePdf", () => {
   }, 30_000);
 
   it("renders a bar minimum adjustment and holiday note on one page", async () => {
-    const holiday: QuoteEvent = { eventType: "Non-wedding", eventDate: "2027-05-30", guestCount: 40 };
+    const holiday: QuoteEvent = { eventType: "Non-wedding", eventDate: "2027-09-05", guestCount: 40 };
     const pdf = await render(holiday, { ceremony: false, earlyAccess: false, extraHours: 2, barPackage: "non-alcoholic" }, "minimum");
     expect(pageCount(pdf)).toBe(1);
   }, 30_000);
