@@ -132,6 +132,17 @@ export const QUOTE_ACCESS_DAYS = 15;
 /** Largest guest count a quote accepts (the inquiry form's limit). */
 export const MAX_GUESTS = 1000;
 
+const HOLIDAY_FEE_CLAUSE = " plus a $2,500 holiday fee";
+
+/**
+ * The "venue rental includes" copy for the quote page (or PDF). With `holidayFee`
+ * false (staff waived it) the holiday-fee clause is left out.
+ */
+export function rentalIncludesCopy(eventType: EventType, { pdf = false, holidayFee = true }: { pdf?: boolean; holidayFee?: boolean } = {}): string {
+  const text = (pdf ? quoteCopy.rentalIncludesPdf : quoteCopy.rentalIncludes)[eventType];
+  return holidayFee ? text : text.replace(HOLIDAY_FEE_CLAUSE, "");
+}
+
 export const quoteCopy = {
   heading: "Create a quote & make it yours",
   intro:

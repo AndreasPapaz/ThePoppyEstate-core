@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { rentalIncludesCopy } from "@/content/pricing";
 import {
   emptySelections,
   emptyStaffAddOns,
@@ -363,6 +364,19 @@ describe("staff holiday fee toggle", () => {
     expect(line(quote, "venue-rental")?.amount).toBe(8250);
     expect(quote.subtotal).toBe(8250);
     expect(quote.notes).toContain("Memorial Day weekend dates are priced at the Saturday rate.");
+  });
+
+  it("drops every mention of the fee when staff waive it", () => {
+    const waived = priceQuote(memorialWeekend, select({}), null, fee(false));
+    expect(waived.holidayFeeWaived).toBe(true);
+    expect(JSON.stringify(waived)).not.toMatch(/holiday fee/i);
+    for (const pdf of [false, true]) {
+      expect(rentalIncludesCopy("Wedding", { pdf, holidayFee: false })).not.toMatch(/holiday fee/i);
+      expect(rentalIncludesCopy("Wedding", { pdf, holidayFee: false })).toMatch(/incur Saturday venue rental rates\.$/);
+      expect(rentalIncludesCopy("Wedding", { pdf, holidayFee: true })).toMatch(/plus a \$2,500 holiday fee\.$/);
+    }
+    expect(priceQuote(memorialWeekend, select({})).holidayFeeWaived).toBe(false);
+    expect(priceQuote(memorialWeekend, select({}), null, fee(true)).holidayFeeWaived).toBe(false);
   });
 
   it("adds the fee to any other date or event, untaxed and never discounted", () => {

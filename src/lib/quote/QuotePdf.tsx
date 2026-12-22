@@ -4,7 +4,7 @@
  */
 import path from "node:path";
 import { Document, Font, Image, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
-import { barMinimums, isWedding, quoteCopy, venueAddOns } from "@/content/pricing";
+import { barMinimums, isWedding, quoteCopy, rentalIncludesCopy, venueAddOns } from "@/content/pricing";
 import { formatLongDate, type IsoDate } from "./dates";
 import type { HandoffDetails } from "./handoff";
 import { formatMoney, type LineItem, type Quote, type QuoteEvent } from "./pricing";
@@ -144,7 +144,7 @@ export function QuotePdf({ quote, event, details, issuedOn, validThrough }: Quot
         <View style={styles.rule} />
         <Text style={styles.heading}>{quoteHeading(event)}</Text>
         <View style={styles.rule} />
-        <Text style={styles.intro}>{quoteCopy.rentalIncludesPdf[event.eventType]}</Text>
+        <Text style={styles.intro}>{rentalIncludesCopy(event.eventType, { pdf: true, holidayFee: !quote.holidayFeeWaived })}</Text>
 
         <View style={styles.meta}>
           <View>

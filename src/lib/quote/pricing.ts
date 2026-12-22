@@ -164,6 +164,8 @@ export type Quote = {
   subtotal: number;
   alcoholTax: number;
   total: number;
+  /** True when staff turned the holiday fee off: the quote and PDF then don't mention it. */
+  holidayFeeWaived: boolean;
 };
 
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
@@ -454,5 +456,15 @@ export function priceQuote(
 
   const subtotal = lineItems.reduce((sum, item) => sum + item.amount, 0);
   const alcoholTax = alcoholTaxOn(lineItems.filter((i) => i.taxable).reduce((sum, i) => sum + i.amount, 0));
-  return { venueRental: rental, lineItems, notes, barMinimumAdjustment, venueDiscount, subtotal, alcoholTax, total: subtotal + alcoholTax };
+  return {
+    venueRental: rental,
+    lineItems,
+    notes,
+    barMinimumAdjustment,
+    venueDiscount,
+    subtotal,
+    alcoholTax,
+    total: subtotal + alcoholTax,
+    holidayFeeWaived: staffAddOns?.holidayFee === false,
+  };
 }

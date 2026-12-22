@@ -9,7 +9,7 @@ import {
   HOLIDAY_FEE,
   isWedding,
   MAX_EXTRA_HOURS,
-  quoteCopy,
+  rentalIncludesCopy,
   seasons,
   venueAddOns,
   type BarPackageId,
@@ -70,7 +70,7 @@ export function QuoteOptions({
     <div className="space-y-10 min-w-0">
       <fieldset>
         <legend className={sectionTitle}>Venue rental</legend>
-        <p className={sectionHint}>{quoteCopy.rentalIncludes[eventType]}</p>
+        <p className={sectionHint}>{rentalIncludesCopy(eventType, { holidayFee: !quote?.holidayFeeWaived })}</p>
         {quote && (
           <div className="rounded-md border border-burgundy bg-pink/30 px-4 py-3 mb-3 flex items-start gap-3">
             <div>
