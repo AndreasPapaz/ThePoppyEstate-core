@@ -51,8 +51,11 @@ describe("venue rental", () => {
     expect(venueRentalFor("2028-01-14", "Wedding").amount).toBe(7250); // Friday of MLK weekend 2028
   });
 
-  it("charges the weekday rate on the holiday itself when it's a weekday", () => {
-    expect(venueRentalFor("2027-09-06", "Wedding").amount).toBe(6000);
+  it("charges the Saturday rate on the holiday itself when it's a weekday", () => {
+    expect(venueRentalFor("2027-09-06", "Wedding")).toMatchObject({ amount: 8250, holiday: "Labor Day", holidayDay: true }); // Monday
+    expect(venueRentalFor("2028-12-25", "Wedding")).toMatchObject({ amount: 7250, holiday: "Christmas", holidayDay: true }); // Monday, off season
+    expect(venueRentalFor("2027-09-05", "Wedding").holidayDay).toBe(false); // the weekend before
+    expect(venueRentalFor("2028-12-26", "Wedding")).toMatchObject({ amount: 5750, holiday: null, holidayDay: false }); // the day after
   });
 });
 
@@ -72,6 +75,10 @@ describe("non-wedding venue rental", () => {
     expect(line(quote, "holiday-fee")).toBeUndefined();
     expect(quote.notes).toEqual(["Labor Day weekend dates are priced at the Saturday rate."]);
     expect(quote.total).toBe(3500);
+    const thanksgiving = priceQuote(party(40, "2027-11-25"), select({ barPackage: null }));
+    expect(line(thanksgiving, "venue-rental")?.amount).toBe(3500);
+    expect(line(thanksgiving, "holiday-fee")).toBeUndefined();
+    expect(thanksgiving.notes).toEqual(["Thanksgiving is priced at the Saturday rate."]);
   });
 
   it("adds extra hours at $275/hr, untaxed", () => {
@@ -182,10 +189,19 @@ describe("priceQuote", () => {
     expect(quote.alcoholTax).toBe(0);
   });
 
-  it("adds no holiday fee off a holiday weekend, or on a weekday holiday itself", () => {
+  it("adds no holiday fee off a holiday weekend or holiday", () => {
     expect(line(priceQuote(wedding(150), select({ barPackage: null })), "holiday-fee")).toBeUndefined();
-    const laborDay = priceQuote({ eventType: "Wedding", eventDate: "2027-09-06", guestCount: 150 }, select({ barPackage: null }));
-    expect(line(laborDay, "holiday-fee")).toBeUndefined();
+    expect(line(priceQuote({ eventType: "Wedding", eventDate: "2028-12-26", guestCount: 150 }, select({ barPackage: null })), "holiday-fee")).toBeUndefined();
+  });
+
+  it("adds the holiday fee when the holiday itself falls on a weekday", () => {
+    const christmas = priceQuote({ eventType: "Wedding", eventDate: "2028-12-25", guestCount: 120 }, select({ barPackage: null }));
+    expect(line(christmas, "venue-rental")).toMatchObject({ amount: 7250, detail: "Weekday (holiday: Saturday rate), off season" });
+    expect(line(christmas, "holiday-fee")).toMatchObject({ label: "Holiday fee", detail: "Christmas", amount: 2500, taxable: false });
+    expect(christmas.notes).toContain("Christmas is priced at the Saturday rate, plus a $2,500 holiday fee.");
+    expect(christmas.total).toBe(9750);
+    const thanksgiving = priceQuote({ eventType: "Wedding", eventDate: "2027-11-25", guestCount: 150 }, select({ barPackage: null }));
+    expect(thanksgiving.total).toBe(8250 + 2500);
   });
 
   it("never taxes venue charges", () => {

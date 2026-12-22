@@ -55,15 +55,15 @@ The system SHALL price venue rental from the event date's season and day of week
 - **THEN** venue rental is $5,750 and $6,000 respectively
 
 ### Requirement: Holiday weekends are priced at the Saturday rate plus a holiday fee
-The system SHALL price any Friday, Saturday, or Sunday in a holiday weekend at that season's Saturday rate, and SHALL add a separate, untaxed Holiday fee line of $2,500. Holiday weekends are defined in the next requirement.
+The system SHALL price any Friday, Saturday, or Sunday in a holiday weekend, and any holiday that itself falls on a weekday, at that season's Saturday rate, and SHALL add a separate, untaxed Holiday fee line of $2,500 for weddings. Holiday weekends are defined in the next requirement.
 
 #### Scenario: Labor Day weekend
 - **WHEN** the event date is Sunday, September 5, 2027 (Labor Day is Monday, September 6)
 - **THEN** venue rental is $8,250 instead of $6,750, and a $2,500 Holiday fee line is added
 
 #### Scenario: Weekday holiday itself
-- **WHEN** the event date is Monday, September 6, 2027 (Labor Day)
-- **THEN** venue rental is the weekday rate, $6,000, with no Holiday fee
+- **WHEN** the event date is Monday, September 6, 2027 (Labor Day), or a wedding on Monday, December 25, 2028 (Christmas)
+- **THEN** venue rental is the Saturday rate ($8,250, or $7,250 off season) instead of the weekday rate, and a $2,500 Holiday fee line is added
 
 ### Requirement: Holiday weekend calendar
 The system SHALL compute holiday weekends for any year from these 9 holidays: New Year's Day, MLK Day, Easter, Mother's Day, Independence Day, Labor Day, Halloween, Thanksgiving, Christmas. Presidents Day, Memorial Day, Juneteenth, Columbus/Indigenous Peoples' Day and Veterans Day weekends are not holiday weekends.

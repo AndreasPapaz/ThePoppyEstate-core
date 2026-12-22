@@ -41,7 +41,7 @@ export const venueRentalRates: Record<Season, Record<DayKind, number>> = {
   busy: { weekday: 6000, friday: 7000, saturday: 8250, sunday: 6750 },
 };
 
-/** Flat fee added to every holiday weekend wedding date (Fri–Sun), on top of the Saturday rate. Weddings only. */
+/** Flat fee added to every holiday weekend (Fri–Sun) or weekday-holiday wedding date, on top of the Saturday rate. Weddings only. */
 export const HOLIDAY_FEE = 2500;
 
 /**
@@ -133,7 +133,7 @@ export const QUOTE_ACCESS_DAYS = 15;
 export const MAX_GUESTS = 1000;
 
 /** The holiday weekend sentence at the end of the "venue rental includes" copy. */
-const HOLIDAY_SENTENCE = / All holiday weekend dates \(Friday - Sunday\) incur Saturday venue rental rates[^.]*\./;
+const HOLIDAY_SENTENCE = / All holiday weekend dates \(Friday - Sunday\)[^.]*\./;
 
 /**
  * The "venue rental includes" copy for the quote page (or PDF). With `holidayFee`
@@ -150,15 +150,15 @@ export const quoteCopy = {
     "Mix, match, and customize with our instant quote tool. Explore different options, and submit as many quotes as you’d like. Ready to picture your perfect day? Book a tour today.",
   rentalIncludes: {
     Wedding:
-      "An exclusive, 12-hour venue rental + a 6-hour event time (12 PM - 12 AM, reception 6 PM - 12 AM). All holiday weekend dates (Friday - Sunday) incur Saturday venue rental rates plus a $2,500 holiday fee.",
+      "An exclusive, 12-hour venue rental + a 6-hour event time (12 PM - 12 AM, reception 6 PM - 12 AM). All holiday weekend dates (Friday - Sunday), and holidays that fall on a weekday, incur Saturday venue rental rates plus a $2,500 holiday fee.",
     "Non-wedding":
-      "An exclusive, 3-hour venue rental with 30 minutes for setup + cleanup. All holiday weekend dates (Friday - Sunday) incur Saturday venue rental rates.",
+      "An exclusive, 3-hour venue rental with 30 minutes for setup + cleanup. All holiday weekend dates (Friday - Sunday), and holidays that fall on a weekday, incur Saturday venue rental rates.",
   } satisfies Record<EventType, string>,
   rentalIncludesPdf: {
     Wedding:
-      "The Poppy Estate provides you with an exclusive, 12-hour venue rental + a 6-hour event time (12 PM - 12 AM, reception 6 PM - 12 AM), allowing access to reception tables + chairs, bridal + groom suites, + outdoor patio space. Every event includes an Event Manager. All holiday weekend dates (Friday - Sunday) incur Saturday venue rental rates plus a $2,500 holiday fee.",
+      "The Poppy Estate provides you with an exclusive, 12-hour venue rental + a 6-hour event time (12 PM - 12 AM, reception 6 PM - 12 AM), allowing access to reception tables + chairs, bridal + groom suites, + outdoor patio space. Every event includes an Event Manager. All holiday weekend dates (Friday - Sunday), and holidays that fall on a weekday, incur Saturday venue rental rates plus a $2,500 holiday fee.",
     "Non-wedding":
-      "The Poppy Estate provides you with an exclusive, 3-hour venue rental with 30 minutes for setup + cleanup. Every event includes an Event Manager. All holiday weekend dates (Friday - Sunday) incur Saturday venue rental rates.",
+      "The Poppy Estate provides you with an exclusive, 3-hour venue rental with 30 minutes for setup + cleanup. Every event includes an Event Manager. All holiday weekend dates (Friday - Sunday), and holidays that fall on a weekday, incur Saturday venue rental rates.",
   } satisfies Record<EventType, string>,
   terms: "This quote is an estimate only. Pricing is subject to date availability and a signed contract.",
 };

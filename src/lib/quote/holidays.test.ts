@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays, formatLongDate, toDayNumber, weekdayOf } from "./dates";
-import { easterSunday, holidaysIn, holidayWeekendFor, holidayWeekendOf, isHolidayWeekend } from "./holidays";
+import { easterSunday, holidayOn, holidaysIn, holidayWeekendFor, holidayWeekendOf, isHolidayWeekend } from "./holidays";
 
 const weekend = (friday: string) => ({ friday, saturday: addDays(friday, 1), sunday: addDays(friday, 2) });
 const dateOf = (year: number, name: string) => holidaysIn(year).find((h) => h.name === name)!.date;
@@ -105,6 +105,14 @@ describe("holiday weekends", () => {
     for (const date of ["2027-02-13", "2027-05-29", "2027-05-30", "2027-06-19", "2027-10-09", "2027-11-13"]) {
       expect(isHolidayWeekend(date), date).toBe(false);
     }
+  });
+
+  it("finds a holiday on its own date, whatever the weekday", () => {
+    expect(holidayOn("2028-12-25")?.name).toBe("Christmas");
+    expect(holidayOn("2027-09-06")?.name).toBe("Labor Day");
+    expect(holidayOn("2027-11-25")?.name).toBe("Thanksgiving");
+    expect(holidayOn("2028-12-26")).toBeNull();
+    expect(holidayOn("2027-05-31")).toBeNull(); // Memorial Day isn't one of ours
   });
 
   it("finds which holiday a date belongs to", () => {

@@ -1,6 +1,6 @@
 /**
  * Holiday weekends: the Friday–Sunday around each of 9 holidays, which are
- * priced at the Saturday venue rental rate. Dates are computed for any year,
+ * priced at the Saturday venue rental rate, as is a holiday that falls on a weekday. Dates are computed for any year,
  * so nothing needs updating annually.
  */
 import { addDays, isoDate, weekdayOf, yearOf, type IsoDate } from "./dates";
@@ -80,6 +80,11 @@ export function holidayWeekendOf(date: IsoDate): Holiday | null {
     }
   }
   return null;
+}
+
+/** The holiday that falls on `date` itself, on any day of the week, or null. */
+export function holidayOn(date: IsoDate): Holiday | null {
+  return holidaysIn(yearOf(date)).find((holiday) => holiday.date === date) ?? null;
 }
 
 export function isHolidayWeekend(date: IsoDate): boolean {

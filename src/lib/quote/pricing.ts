@@ -26,7 +26,7 @@ import {
   type Season,
 } from "@/content/pricing";
 import { monthOf, toDayNumber, weekdayOf, type IsoDate } from "./dates";
-import { holidayWeekendOf } from "./holidays";
+import { holidayOn, holidayWeekendOf } from "./holidays";
 
 export type QuoteEvent = {
   eventType: EventType;
@@ -148,9 +148,11 @@ export type VenueRental = {
   /** Only weddings are priced by season. */
   season: Season;
   dayKind: DayKind;
-  /** The rate actually charged: Saturday on a holiday weekend. */
+  /** The rate actually charged: Saturday on a holiday weekend or holiday. */
   rateDay: DayKind;
   holiday: string | null;
+  /** True when the date is the holiday itself on a weekday, rather than its Friday–Sunday weekend. */
+  holidayDay: boolean;
   amount: number;
 };
 
@@ -192,10 +194,12 @@ export function venueRentalFor(date: IsoDate, eventType: EventType): VenueRental
   if (toDayNumber(date) === null) throw new Error(`Invalid event date: ${date}`);
   const season = seasonOf(date);
   const dayKind = dayKindOf(date);
-  const holiday = dayKind === "weekday" ? null : (holidayWeekendOf(date)?.name ?? null);
+  // Fri–Sun of a holiday weekend, or a holiday that falls on a weekday.
+  const holidayDay = dayKind === "weekday";
+  const holiday = (holidayDay ? holidayOn(date) : holidayWeekendOf(date))?.name ?? null;
   const rateDay: DayKind = holiday ? "saturday" : dayKind;
   const amount = isWedding(eventType) ? venueRentalRates[season][rateDay] : nonWeddingRentalRates[rateDay];
-  return { season, dayKind, rateDay, holiday, amount };
+  return { season, dayKind, rateDay, holiday, holidayDay: holiday !== null && holidayDay, amount };
 }
 
 /** A whole number of extra hours within 0–MAX_EXTRA_HOURS; anything else counts as 0. */
@@ -354,8 +358,11 @@ export function priceQuote(
   const notes: string[] = [];
 
   const rentalDayLabel = rental.holiday
-    ? `${dayKindLabels[rental.dayKind]} (holiday weekend: Saturday rate)`
+    ? `${dayKindLabels[rental.dayKind]} (${rental.holidayDay ? "holiday" : "holiday weekend"}: Saturday rate)`
     : dayKindLabels[rental.dayKind];
+  // "Christmas" on the day itself, "Labor Day weekend" on its Friday–Sunday.
+  const holidayName = rental.holiday && (rental.holidayDay ? rental.holiday : `${rental.holiday} weekend`);
+  const holidayPriced = rental.holidayDay ? `${holidayName} is priced` : `${holidayName} dates are priced`;
   lineItems.push({
     id: "venue-rental",
     section: "venue",
@@ -369,13 +376,13 @@ export function priceQuote(
       id: "holiday-fee",
       section: "venue",
       label: "Holiday fee",
-      detail: rental.holiday ? `${rental.holiday} weekend` : undefined,
+      detail: holidayName || undefined,
       amount: HOLIDAY_FEE,
       taxable: false,
     });
-    if (rental.holiday) notes.push(`${rental.holiday} weekend dates are priced at the Saturday rate, plus a ${formatMoney(HOLIDAY_FEE)} holiday fee.`);
+    if (rental.holiday) notes.push(`${holidayPriced} at the Saturday rate, plus a ${formatMoney(HOLIDAY_FEE)} holiday fee.`);
   } else if (rental.holiday) {
-    notes.push(`${rental.holiday} weekend dates are priced at the Saturday rate.`);
+    notes.push(`${holidayPriced} at the Saturday rate.`);
   }
 
   if (wedding) {

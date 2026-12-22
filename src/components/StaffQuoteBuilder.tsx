@@ -447,7 +447,9 @@ export function StaffQuoteBuilder() {
                 <span>
                   <span className={`block ${optionLabel}`}>Holiday fee</span>
                   <span className="block text-body-extra-small font-dm-sans text-gray">
-                    {quote?.venueRental.holiday ? `${quote.venueRental.holiday} weekend. ` : "Not a holiday weekend. "}
+                    {quote?.venueRental.holiday
+                      ? `${quote.venueRental.holiday}${quote.venueRental.holidayDay ? "" : " weekend"}. `
+                      : "Not a holiday or holiday weekend. "}
                     {holidayFeeOn ? "Uncheck to waive it." : "Check to add it."} Not taxed or discounted.
                   </span>
                 </span>
